@@ -1,7 +1,8 @@
 // Talks to the Sip contract on Stellar testnet. Amounts are BigInts of the smallest unit (1 XLM = 10000000).
 import { Account, Contract, TransactionBuilder, nativeToScVal, rpc, scValToNative } from '@stellar/stellar-sdk'
 
-export const CONTRACT = 'CAUEKHQKW6JCQZNHZ2A3ZSLS73ZKEEJLAUBVOC76I66OECTQBXD5HGGX'
+// Your own contract: SIP_CONTRACT for the server, VITE_SIP_CONTRACT for the site.
+export const CONTRACT = globalThis.process?.env.SIP_CONTRACT || import.meta.env?.VITE_SIP_CONTRACT || 'CAUEKHQKW6JCQZNHZ2A3ZSLS73ZKEEJLAUBVOC76I66OECTQBXD5HGGX'
 export const PASSPHRASE = 'Test SDF Network ; September 2015'
 const server = new rpc.Server('https://soroban-testnet.stellar.org')
 export const XLM = 'CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC'

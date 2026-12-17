@@ -6,6 +6,8 @@
 
 Made for the Stellar Hacks: Full Orbit hackathon. It runs on testnet, so all money here is test money.
 
+**Try all of it on your computer,** with no account and no AI key: `npm install && npm run demo`
+
 ---
 
 ## A look around
@@ -26,11 +28,27 @@ Made for the Stellar Hacks: Full Orbit hackathon. It runs on testnet, so all mon
 
 *On a phone: the site, your balance, your keys.*
 
+## Who it's for
+
+- **People who code with an AI a few times a week.** A $20 plan is too much for them, and most AI companies want a card.
+- **People who let agents run alone.** They want a number the agent can't go past, even if it goes wild.
+- **Agents that need paid APIs.** One key pays for the AI and for x402 APIs, so nobody gives an agent a wallet.
+
+## Why not just use what exists
+
+| | Prepaid AI credits | An agent with its own wallet | Sip |
+|---|---|---|---|
+| Get back what you didn't use | Often not, or you ask support | Yes | Yes, you withdraw it yourself |
+| Who enforces the limit | The company | Nobody, or a smart account | The contract, for each key |
+| Pays for AI tokens | Yes | Only if the AI takes x402 | Yes |
+| Pays x402 APIs | No | Yes | Yes |
+| What you still have to trust | Everything | The agent | The token count, below the limit |
+
 ## Why
 
 - **No monthly plan.** A question costs a fraction of a cent, so you pay a fraction of a cent.
 - **A limit that holds.** It lives in the contract, not in a setting. An agent that goes wild stops at the limit.
-- **Your wallet holds the way out.** Only it can withdraw. The server can only charge a key, and never past its limit.
+- **Your wallet holds the way out.** Only it can withdraw. The server can only charge a key, and never past its limit. Bring Varial (it was called Freighter) to hold that wallet yourself: for test wallets made with Google sign-in, Sip keeps a copy.
 - **Agents can buy things.** Sip pays APIs that ask for money with [x402](https://www.x402.org), and it asks you first.
 
 ## How it works
@@ -59,7 +77,11 @@ As an MCP server, Sip gives agents a tool called `sip_pay_api`. It swaps XLM for
 |---|---|
 | Contract | [`CAUEKHQKW6JCQZNHZ2A3ZSLS73ZKEEJLAUBVOC76I66OECTQBXD5HGGX`](https://stellar.expert/explorer/testnet/contract/CAUEKHQKW6JCQZNHZ2A3ZSLS73ZKEEJLAUBVOC76I66OECTQBXD5HGGX) |
 | A charge for AI | [`4a7d48aa…79bc6`](https://stellar.expert/explorer/testnet/tx/4a7d48aab6e4dfbcbfbb4ce79cb403abbea37dbcb832897c9b768da8c0979bc6) |
-| A charge with an x402 purchase in it | [`94060f10…e679d`](https://stellar.expert/explorer/testnet/tx/94060f10887e62b7b2801e8177d66dd41416a44037fd6ff072442d0a176e679d) |
+| An x402 purchase: Sip pays the API 0.01 USDC | [`1902d8f7…1ea37`](https://stellar.expert/explorer/testnet/tx/1902d8f7aad611915ce1db0345a86af37fc7506b2dca8faffe6ecf8a2071ea37) |
+| The charge for that purchase, in XLM | [`977d0f7b…26568`](https://stellar.expert/explorer/testnet/tx/977d0f7b3ca42d9527cf1bf74c3a227c11f3c7435e62abb0b1c1a39202126568) |
+| An older charge with an x402 purchase in it | [`94060f10…e679d`](https://stellar.expert/explorer/testnet/tx/94060f10887e62b7b2801e8177d66dd41416a44037fd6ff072442d0a176e679d) |
+
+The contract on testnet is the code in this repo. `contract/sip.wasm` and the deployed contract both have the SHA-256 `bd916d056d7eea42853719957251f3e9d4c1af2666fbdee29747aebfe3a632a9`.
 
 ## What is real, and what isn't yet
 
@@ -68,11 +90,12 @@ Real: the contract, the deposits, charges and withdrawals, the AI answers, the x
 Not yet:
 
 - **Test money only.** Nothing runs on mainnet.
-- **The AI server isn't public.** The site works for wallets and keys, but AI answers need a server on your own computer.
+- **The AI server isn't public.** Our AI provider doesn't allow reselling without its approval, and we don't have that yet. The site works for wallets and keys. AI answers need a server on your own computer.
+- **`npm run demo` uses a practice AI** that always says the same thing. Set `AI_URL` and `AI_KEY` for real answers. Everything else in the demo is real.
 - **You trust the server's token count.** The contract stops it from going over your limit, not from counting wrong below it.
 - **The weather shop** (`server/shop.js`) is our own demo seller. Its weather is real, and it uses the public x402.org facilitator.
 - **The app in the page** on the site is a demo. It uses the app's real parts with made-up answers, and nothing is paid.
-- **Test wallets are kept for you.** You sign in with Google, and the account gets one wallet. If Sip makes it, we keep its secret, encrypted, so it opens on any computer. That is only OK for test money. With Freighter, you hold it yourself.
+- **Test wallets are kept for you.** You sign in with Google, and the account gets one wallet. If Sip makes it, we keep its secret, encrypted, so it opens on any computer. That is only OK for test money. With Varial, you hold it yourself.
 - **Prices** in `src/prices.js` are drafts.
 - **The Windows app** is built and opened by GitHub Actions. Nobody has used it on a real Windows computer yet.
 
@@ -96,10 +119,21 @@ docs/        the pictures on this page
 
 ## How to run
 
-You need Node 24. The site and dashboard alone:
+You need Node 24 and nothing else.
 
 ```bash
 npm install
+```
+
+```bash
+npm run demo
+```
+
+In about two minutes this makes new testnet wallets, deploys its own copy of the contract, starts the server, and then shows a deposit, a key, an answer, a refused request at the limit, a charge, an x402 purchase and a withdrawal, with the Stellar transactions. After that it opens the dashboard on http://localhost:4280/app, where **Use a test wallet** lets you do it by hand. `npm run demo -- --check` stops after the checks. GitHub runs that on every change.
+
+### The site alone
+
+```bash
 npm run dev
 ```
 
@@ -107,21 +141,17 @@ That opens on http://localhost:4180 and uses our contract on testnet. The dashbo
 
 ### Your own server
 
-Our contract only lets our server charge keys, so your server needs its own contract. You need [Rust and the Stellar CLI](https://developers.stellar.org/docs/build/smart-contracts/getting-started/setup).
+To keep one running, instead of the demo. Our contract only lets our server charge keys, so your server needs its own contract. You need the [Stellar CLI](https://developers.stellar.org/docs/tools/cli).
 
 ```bash
 stellar keys generate sip-server --network testnet --fund
 ```
 
 ```bash
-cd contract && stellar contract build
+stellar contract deploy --wasm contract/sip.wasm --source sip-server --network testnet -- --token CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC --server sip-server
 ```
 
-```bash
-stellar contract deploy --wasm target/wasm32v1-none/release/sip.wasm --source sip-server --network testnet -- --token CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC --server sip-server
-```
-
-Put the new address in `CONTRACT` in `src/chain.js`. Then copy `.env.example` to `.env` and fill in the server's secret and an AI key. The server and the site each run in their own terminal:
+Copy `.env.example` to `.env` and fill in the new address, the server's secret and an AI key. Give the site the same address in `VITE_SIP_CONTRACT`. The server and the site each run in their own terminal:
 
 ```bash
 node --env-file=.env server/index.js

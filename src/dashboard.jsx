@@ -72,7 +72,7 @@ function Wallet({ user, onUser, onLeave, onWallet }) {
   })
   const open = () => attempt(mine.kind, async () => {
     const wallet = await connect(mine.kind, mine.kind === 'test' ? await walletSecret() : undefined)
-    if (wallet.address !== mine.address) throw new Error(`Your account uses ${brief(mine.address)}. Pick that one in Freighter, then try again.`)
+    if (wallet.address !== mine.address) throw new Error(`Your account uses ${brief(mine.address)}. Pick that one in Varial, then try again.`)
     onWallet(wallet)
   })
   useEffect(() => { if (mine) open() }, [])
@@ -80,9 +80,9 @@ function Wallet({ user, onUser, onLeave, onWallet }) {
   const bye = <button className="other" onClick={onLeave}>Use another account</button>
   if (mine && trying === mine.kind) return <Cover title={`Hi ${user.name}.`}><p className="lead">Opening your wallet…</p></Cover>
   if (mine) return <Cover title={`Hi ${user.name}.`}><p className="lead">Your wallet is {brief(mine.address)}.</p>
-    <p className="actions">{door(mine.kind, mine.kind === 'test' ? 'Open it' : 'Open Freighter', open)}{mine.kind === 'freighter' && door('new', 'Switch to the one in Freighter now', () => add('freighter'), ' plain')}</p><Oops>{oops}</Oops>{bye}</Cover>
+    <p className="actions">{door(mine.kind, mine.kind === 'test' ? 'Open it' : 'Open Varial', open)}{mine.kind === 'freighter' && door('new', 'Switch to the one in Varial now', () => add('freighter'), ' plain')}</p><Oops>{oops}</Oops>{bye}</Cover>
   return <Cover title={`Hi ${user.name}.`}><p className="lead">Pick a wallet for your account. You do this once.</p>
-    <p className="actions">{door('test', 'Make me one', () => add('test'))}{door('freighter', 'Use my Freighter', () => add('freighter'), ' plain')}</p><Oops>{oops}</Oops>{bye}</Cover>
+    <p className="actions">{door('test', 'Make me one', () => add('test'))}{door('freighter', 'Use my Varial', () => add('freighter'), ' plain')}</p><Oops>{oops}</Oops>{bye}</Cover>
 }
 
 /** Only for a Sip without Google sign-in, such as someone's own copy. */
@@ -95,7 +95,7 @@ function Gate({ onWallet }) {
   useEffect(() => { if (lastUsed()) enter(lastUsed()) }, [])
   const door = (kind, name, plain = '') => <button className={'pill' + plain} data-wallet={kind} disabled={!!trying} onClick={() => enter(kind)}>{trying === kind ? 'Connecting…' : name}</button>
   return <Cover title="Connect your wallet."><p className="lead">It pays, and only it can take the money back.</p>
-    <p className="actions">{door('freighter', 'Freighter')}{door('test', 'Use a test wallet', ' plain')}</p><Oops>{oops}</Oops></Cover>
+    <p className="actions">{door('freighter', 'Varial (Freighter)')}{door('test', 'Use a test wallet', ' plain')}</p><Oops>{oops}</Oops></Cover>
 }
 
 // ---------- Pages ----------

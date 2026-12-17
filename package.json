@@ -12,6 +12,7 @@
     "dev": "vite --port 4180 --strictPort",
     "build": "vite build",
     "test": "node --test src/*.test.js server/*.test.js desktop/*.test.js",
+    "demo": "node --disable-warning=ExperimentalWarning server/demo.js",
     "server": "node --env-file=.env --env-file=../.env server/index.js",
     "try": "node server/try.js",
     "try:x402": "node server/try-x402.js",

@@ -13,21 +13,21 @@ async function fill(address) {
 }
 
 async function connectFreighter() {
-  if (!(await freighter.isConnected()).isConnected) throw new Error('Freighter isn’t installed in this browser. Get it at freighter.app, or use a test wallet.')
+  if (!(await freighter.isConnected()).isConnected) throw new Error('Varial isn’t installed in this browser. It was called Freighter before. Get it, or use a test wallet.')
   const { address, error } = await freighter.requestAccess()
-  if (error || !address) throw new Error('Freighter wasn’t connected.')
-  if ((await freighter.getNetwork()).networkPassphrase !== PASSPHRASE) throw new Error('Switch Freighter to Test Net, then try again.')
+  if (error || !address) throw new Error('Varial wasn’t connected.')
+  if ((await freighter.getNetwork()).networkPassphrase !== PASSPHRASE) throw new Error('Switch Varial to Test Net, then try again.')
   await fill(address)
   return {
-    name: 'Freighter', address,
+    name: 'Varial', address,
     async sign(xdr) {
       const r = await freighter.signTransaction(xdr, { address, networkPassphrase: PASSPHRASE })
-      if (r.error || !r.signedTxXdr) throw new Error('You cancelled it in Freighter. No money moved.')
+      if (r.error || !r.signedTxXdr) throw new Error('You cancelled it in Varial. No money moved.')
       return r.signedTxXdr
     },
     async signText(text) {
       const r = await freighter.signMessage(text, { address, networkPassphrase: PASSPHRASE })
-      if (r.error || !r.signedMessage) throw new Error('You cancelled it in Freighter.')
+      if (r.error || !r.signedMessage) throw new Error('You cancelled it in Varial.')
       return typeof r.signedMessage === 'string' ? r.signedMessage : btoa(String.fromCharCode(...r.signedMessage))
     },
   }

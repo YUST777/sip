@@ -5,7 +5,7 @@ import { randomBytes } from 'node:crypto'
 import { Keypair, TransactionBuilder } from '@stellar/stellar-sdk'
 import { PASSPHRASE, balance, deposit, hashKey, keyInfo, setKey, withdraw } from '../src/chain.js'
 
-const API = process.env.SIP_URL ?? 'http://127.0.0.1:4181/v1', MODEL = 'gpt-6.1-terra', XLM = 10_000_000n
+const API = (process.env.SIP_URL ?? 'http://127.0.0.1:4181') + '/v1', MODEL = 'gpt-6.1-terra', XLM = 10_000_000n
 const me = Keypair.random()
 const wallet = { address: me.publicKey(), async sign(xdr) { const tx = TransactionBuilder.fromXDR(xdr, PASSPHRASE); tx.sign(me); return tx.toXDR() } }
 const newKey = () => 'sip_' + randomBytes(32).toString('base64url')

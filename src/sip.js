@@ -34,11 +34,11 @@ export const onStellar = hash => 'https://stellar.expert/explorer/testnet/tx/' +
 
 // ---------- Usage, from our server ----------
 const SESSION = 'sip.session'
-/** Freighter asks the person, so only do it when they click. The test wallet just signs. */
+/** Varial asks the person, so only do it when they click. The test wallet just signs. */
 async function session(wallet, ask) {
   const old = localStorage.getItem(SESSION) ?? ''
   if (old.startsWith(wallet.address) && Number(old.split('.')[1]) > Date.now() + 60_000) return old
-  if (!ask && wallet.name === 'Freighter') return null
+  if (!ask && wallet.name === 'Varial') return null
   const until = Date.now() + 86_400_000, fresh = `${wallet.address}.${until}.${await wallet.signText(signInText(wallet.address, until))}`
   localStorage.setItem(SESSION, fresh); return fresh
 }
@@ -60,7 +60,7 @@ export function useSend() {
   const { wallet } = useSip(), client = useQueryClient(), [step, setStep] = useState('')
   const tell = text => { setStep(text); if (text) say(text) }
   const job = useMutation({
-    mutationFn: action => action({ address: wallet.address, async sign(xdr) { tell(wallet.name === 'Freighter' ? 'Approve it in Freighter…' : 'Signing…'); const signed = await wallet.sign(xdr); tell('Sending to Stellar…'); return signed } }),
+    mutationFn: action => action({ address: wallet.address, async sign(xdr) { tell(wallet.name === 'Varial' ? 'Approve it in Varial…' : 'Signing…'); const signed = await wallet.sign(xdr); tell('Sending to Stellar…'); return signed } }),
     onMutate: () => tell('Getting ready…'),
     onSettled: () => { tell(''); client.invalidateQueries({ queryKey: ['chain', wallet.address] }) },
   })

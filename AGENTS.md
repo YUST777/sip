@@ -7,6 +7,8 @@ Sip sells AI per token. People put XLM in a Soroban contract and make API keys w
 | Command | What it does | Needs |
 |---|---|---|
 | `npm install` | Install | Node 24 |
+| `npm run demo` | Everything: new contract, server, real testnet payments, dashboard on http://localhost:4280/app | nothing |
+| `npm run demo -- --check` | The same, but stops after the checks | nothing |
 | `npm test` | Unit tests | nothing |
 | `npm run dev` | Site and dashboard on http://localhost:4180 | nothing |
 | `npm run build` | Build the site | nothing |
@@ -19,6 +21,7 @@ Settings are listed in `.env.example`. Never commit `.env`.
 
 ## Where things are
 
+- `server/demo.js`: the demo. `practice-ai.js` stands in for the AI, and says so.
 - `contract/src/lib.rs`: the money. `deposit`, `withdraw`, `set_key`, `charge`.
 - `server/index.js`: requests, reserving, charging. `bill.js` is the token price. `wallet.js` pays x402. `safe-fetch.js` stops agents from reaching private addresses.
 - `src/chain.js`: every contract call, used by both the site and the server.

@@ -10,6 +10,7 @@ Status: testnet only, test money only. Made for the Stellar Hacks: Full Orbit ha
 
 - [Website](https://sipx.pages.dev): wallets, keys, deposits and withdrawals work here, on testnet. Sign in with Google.
 - [Desktop app](https://github.com/YUST777/sip/releases/latest): Linux and Windows.
+- Everything on your own computer, with no account and no AI key: `npm install && npm run demo`. It deploys its own contract and makes real testnet payments. The answers come from a practice AI.
 - The AI server is not public. AI answers need a Sip server on your own computer.
 
 ## Check it
@@ -19,7 +20,7 @@ Status: testnet only, test money only. Made for the Stellar Hacks: Full Orbit ha
 - [AGENTS.md](https://raw.githubusercontent.com/YUST777/sip/main/AGENTS.md): commands and code map for AI agents
 - [Contract on testnet](https://stellar.expert/explorer/testnet/contract/CAUEKHQKW6JCQZNHZ2A3ZSLS73ZKEEJLAUBVOC76I66OECTQBXD5HGGX): `CAUEKHQKW6JCQZNHZ2A3ZSLS73ZKEEJLAUBVOC76I66OECTQBXD5HGGX`
 - [A charge for AI](https://stellar.expert/explorer/testnet/tx/4a7d48aab6e4dfbcbfbb4ce79cb403abbea37dbcb832897c9b768da8c0979bc6)
-- [A charge with an x402 purchase in it](https://stellar.expert/explorer/testnet/tx/94060f10887e62b7b2801e8177d66dd41416a44037fd6ff072442d0a176e679d)
+- [An x402 purchase for 0.01 USDC](https://stellar.expert/explorer/testnet/tx/1902d8f7aad611915ce1db0345a86af37fc7506b2dca8faffe6ecf8a2071ea37) and [its charge in XLM](https://stellar.expert/explorer/testnet/tx/977d0f7b3ca42d9527cf1bf74c3a227c11f3c7435e62abb0b1c1a39202126568)
 
 ## Known limits
 
