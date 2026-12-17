@@ -9,7 +9,9 @@ const page = (parent, path, component) => createRoute({ getParentRoute: () => pa
 // The dashboard brings the whole Stellar library, so it only loads when someone opens it.
 const dash = name => lazyRouteComponent(() => import('./dashboard.jsx'), name)
 const app = page(root, '/app', dash('Dashboard'))
+const read = name => lazyRouteComponent(() => import('./read.jsx'), name)
 const routeTree = root.addChildren([
+  page(root, '/proof', read('Proof')), page(root, '/docs', read('Docs')), page(root, '/docs/$page', read('Docs')),
   page(root, '/', Landing),
   app.addChildren([page(app, '/', dash('Overview')), page(app, '/keys', dash('Keys')), page(app, '/usage', dash('Usage')), page(app, '/payments', dash('Payments')), page(app, '/setup', dash('Setup')), page(app, '/connect', dash('Connect'))]),
 ])

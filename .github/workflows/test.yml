@@ -16,6 +16,14 @@ jobs:
       - run: npm run build
       - run: cargo test --locked
         working-directory: contract
+      # Builds the contract from source and compares it with contract/sip.wasm, the file that is on Stellar.
+      - uses: stellar/stellar-cli@v30.1.0
+      - name: The contract on Stellar comes from this code
+        working-directory: contract
+        run: |
+          rustup toolchain install 1.97.0 --profile minimal --target wasm32v1-none
+          RUSTUP_TOOLCHAIN=1.97.0 stellar contract build
+          cmp target/wasm32v1-none/release/sip.wasm sip.wasm
   testnet:
     runs-on: ubuntu-latest
     steps:

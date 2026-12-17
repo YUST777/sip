@@ -62,9 +62,9 @@ const hex = bytes => Array.from(bytes, b => b.toString(16).padStart(2, '0')).joi
 export const keysOf = async owner => (await read('keys', addr(owner))).map(([hash, k]) => ({ id: hex(hash), hash, limit: k.limit, spent: k.spent })).reverse()
 
 const DAYS = 2, CHUNK = 9000 // Stellar answers for at most 10000 ledgers at a time, about 14 hours
-/** What happened in the last two days, newest first: { what, amount, limit, key, at, hash }. */
+/** What happened in the last two days, newest first: { what, amount, limit, key, at, hash }. Of one person, or of everyone. */
 export async function history(owner) {
-  const { sequence } = await server.getLatestLedger(), who = addr(owner).toXDR('base64')
+  const { sequence } = await server.getLatestLedger(), who = owner ? addr(owner).toXDR('base64') : '*'
   const parts = await Promise.all(Array.from({ length: Math.ceil(DAYS * 17280 / CHUNK) }, (_, i) => server.getEvents({
     startLedger: sequence - (i + 1) * CHUNK + 1, endLedger: sequence - i * CHUNK + 1, limit: 1000,
     filters: [{ type: 'contract', contractIds: [CONTRACT], topics: [['*', who], ['*', who, '*']] }],
@@ -74,6 +74,11 @@ export async function history(owner) {
     return { what, key: key && hex(key), ...scValToNative(e.value), at: new Date(e.ledgerClosedAt), hash: e.txHash }
   })
 }
+
+/** The contract right now: all the money in it, and what people do with it. */
+export async function live() { const [held, events] = await Promise.all([readFrom(XLM, 'balance', addr(CONTRACT)), history()]); return { held, events } }
+/** The program that runs on Stellar, as bytes. */
+export const wasm = () => server.getContractWasmByContractId(CONTRACT)
 
 // ---------- Proving who you are, without a transaction (SEP-53) ----------
 export const signInText = (address, until) => `Let this site read my Sip usage.\nWallet: ${address}\nUntil: ${new Date(until).toISOString()}`

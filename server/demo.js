@@ -4,7 +4,9 @@
 // Without an AI key the answers come from practice-ai.js. For real ones, set AI_URL and AI_KEY to an OpenAI-style API with the models in src/prices.js.
 import { spawn } from 'node:child_process'
 import { randomBytes } from 'node:crypto'
-import { readFileSync } from 'node:fs'
+import { mkdtempSync, readFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { Asset, Keypair, Operation, TransactionBuilder, nativeToScVal, rpc, scValToNative, Address } from '@stellar/stellar-sdk'
 import { PASSPHRASE, XLM } from '../src/chain.js'
 import { practiceAI } from './practice-ai.js'
@@ -52,7 +54,7 @@ try {
   console.log('\n2. The server. ' + (practice ? 'Answers come from a practice AI, because AI_URL and AI_KEY aren’t set.' : 'Answers come from ' + AI_URL))
   const env = { SIP_CONTRACT: contract, SIP_LOCAL_SHOP: at(PORT.shop), SIP_URL: at(PORT.server), SHOP_URL: at(PORT.shop) }
   run('server/shop.js', { SHOP_ADDRESS: seller.publicKey(), SHOP_PORT: PORT.shop })
-  run('server/index.js', { ...env, SIP_SERVER_SECRET: operator.secret(), PORT: PORT.server, AI_URL: practice ? at(PORT.ai) : AI_URL, api: practice ? 'practice' : AI_KEY, SIP_CHARGE_EVERY: 5000, SIP_USAGE_FILE: ':memory:', PGHOST: '' })
+  run('server/index.js', { ...env, SIP_SERVER_SECRET: operator.secret(), PORT: PORT.server, AI_URL: practice ? at(PORT.ai) : AI_URL, AI_KEY: practice ? 'practice' : AI_KEY, SIP_CHARGE_EVERY: 5000, SIP_USAGE_FILE: ':memory:', PGHOST: '' })
   await Promise.all([up(at(PORT.server) + '/v1/models'), up(at(PORT.shop) + '/weather')])
 
   console.log('\n3. Pay per token: deposit, key, answer, limit, charge, withdraw')
@@ -60,9 +62,16 @@ try {
   console.log('\n4. An agent buys from an API with x402')
   const bought = !await run('server/try-x402.js', { ...env, ...(practice && { SIP_PRACTICE: '1' }) })
   if (!bought) console.log('The x402 check failed. It needs x402.org, open-meteo.com and USDC for sale on the testnet exchange. The steps above don’t.')
+
+  console.log('\n5. The same from the command line')
+  const home = mkdtempSync(join(tmpdir(), 'sip-')), cli = args => run('cli/sip.js', { ...env, SIP_HOME: home }, args)
+  for (const args of [['wallet'], ['deposit', '5'], ['key', 'new', 'demo', '--limit', '1'], ['ask', 'Hello?'], ['keys'], ['key', 'off', 'demo'], ['contract']]) {
+    if (args[0] === 'keys') await wait(20_000) // the server charges every few seconds here, and then Stellar needs a moment
+    console.log('$ sip ' + args.join(' ')); if (await cli(args)) throw new Error('The command line check failed.')
+  }
   if (CHECK) stop(bought ? 0 : 1)
 
   run('node_modules/vite/bin/vite.js', { VITE_SIP_CONTRACT: contract, VITE_SIP_API: at(PORT.server) + '/v1', SIP_ACCOUNTS: 'off' }, ['--port', PORT.site, '--strictPort'])
   await up(`http://localhost:${PORT.site}/`)
-  console.log(`\nTry it yourself: http://localhost:${PORT.site}/app\nPress "Use a test wallet". No account needed. Ctrl+C stops everything.\n`)
+  console.log(`\nTry it yourself: http://localhost:${PORT.site}/app\nPress "Use a test wallet". No account needed.\nCommand line: SIP_URL=${at(PORT.server)} SIP_CONTRACT=${contract} node cli/sip.js\nCtrl+C stops everything.\n`)
 } catch (e) { console.error('\n' + e.message); stop(1) }

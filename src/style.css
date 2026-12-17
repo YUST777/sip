@@ -73,6 +73,13 @@ section.wrap { grid-template-columns: minmax(0, 1fr) }
 .grid .lock { background: #145f9f } .grid .gone { background: #cfdfe9 } .seen .grid .gone { transform: scale(.36) } .grid .back { background: #5fb0ee }
 .steps li:nth-child(2) { --d: 180ms } .steps li:nth-child(3) { --d: 360ms } .steps li:nth-child(4) { --d: 540ms }
 
+/* The contract, live */
+#contract { display: grid; grid-template-columns: 1fr 1.1fr; gap: 80px; align-items: center } #contract > .head { margin: 0 } .head .held { display: flex; align-items: baseline; gap: 14px; margin-top: clamp(16px, 4svh, 36px) } .held b { font: 600 clamp(48px, 9svh, 84px)/1 "Funnel Display", sans-serif; letter-spacing: -.045em; color: var(--ink); font-variant-numeric: tabular-nums }
+.events { display: grid; gap: 8px } .events li { animation: up .6s var(--spring) calc(var(--i) * 60ms) both } .events a { display: flex; align-items: center; gap: 16px; padding: clamp(9px, 1.6svh, 15px) 22px clamp(9px, 1.6svh, 15px) 16px; border-radius: 22px; background: var(--pale); transition: background .2s, transform .45s var(--spring) } .events a:hover { background: #dceffb } .events a:active { transform: scale(.98) }
+.events span { flex: 1; min-width: 0 } .events b { display: block; font-weight: 500 } .events small { font-size: 15px; color: var(--soft) } .events strong { font-weight: 500; white-space: nowrap; font-variant-numeric: tabular-nums } .events i { flex: none; width: 30px; height: 30px; background: #5fb0ee; border-radius: 4px } .events .charged { background: var(--ink) } .events .key_set { background: none; box-shadow: inset 0 0 0 6px #5fb0ee } .events .withdrawn { background: #cfdfe9 } .quiet { color: var(--soft) } .still .events li { animation: none }
+@keyframes up { from { transform: translateY(26px) scale(.97); opacity: 0 } }
+.motion { font-size: 16px; color: #1569ae; text-decoration: underline; text-underline-offset: 4px } .hero .motion { margin-top: 26px; padding: 10px 18px; border-radius: 20px; background: #fff; text-decoration: none; box-shadow: inset 0 0 0 1px var(--line) } .foot .motion { text-align: left; font-size: inherit; color: #a9c3d1; text-decoration: none }
+
 /* For agents */
 .blue { background: #1569ae; color: #fff } .blue .head p { color: #e6f3fd } .blue .under { margin-top: 36px } .blue .pill { box-shadow: none }
 .blue :is(button):focus-visible { outline-color: #fff }
@@ -99,7 +106,7 @@ tbody tr { transition: background .2s } tbody tr:hover { background: var(--pale)
 
 main > .last { grid-template-rows: 1fr auto; align-content: stretch; gap: 40px; padding: clamp(40px, 9svh, 96px) max(22px, (100% - 1180px) / 2) clamp(22px, 4svh, 40px); background: var(--ink); color: #fff }
 .foot { display: flex; flex-wrap: wrap; justify-content: space-between; align-content: flex-start; gap: 28px 40px } .foot .pill { margin-top: clamp(18px, 4svh, 34px); box-shadow: none }
-.foot nav { display: grid; align-content: start; gap: 6px; font-size: 19px } .foot nav a { color: #a9c3d1; transition: color .2s, transform .45s var(--spring) } .foot nav a:hover { color: #fff; transform: translateX(6px) }
+.foot nav { display: grid; grid-template-columns: auto auto; align-content: start; gap: 6px 44px; font-size: 19px } .foot nav a { color: #a9c3d1; transition: color .2s, transform .45s var(--spring) } .foot nav a:hover { color: #fff; transform: translateX(6px) }
 canvas.word { position: static; z-index: 0; height: clamp(170px, 46svh, 520px) }
 
 /* The app, running for real in the page */
@@ -109,11 +116,12 @@ canvas.word { position: static; z-index: 0; height: clamp(170px, 46svh, 520px) }
 .demo-main { min-width: 0; min-height: 0; display: flex; flex-direction: column } .demo .bar-top span { margin-left: auto } .demo-talk { flex: 1; min-height: 0; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end } .demo-talk > div { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; margin-bottom: auto; padding: 12px 28px 18px } .demo-talk > div > * { animation: up .45s var(--spring) } .demo-low { display: grid; gap: 10px; padding: 0 22px 20px } .demo .ask { padding: 16px 20px; gap: 10px } .demo .diff { max-height: none }
 .demo .composer { display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 9px 9px 9px 22px } .demo .composer p { flex: 1; min-width: 0; color: var(--soft) } .demo .composer p.typed { color: var(--ink) } .typed::after { content: ""; display: inline-block; width: 2px; height: 1.1em; margin-left: 2px; vertical-align: -.2em; background: var(--blue) } .still .demo-talk > div > * { animation: none }
 @media (max-width: 960px) {
-  .split, #gateway { grid-template-columns: minmax(0, 1fr); gap: clamp(18px, 4svh, 44px) } .steps { grid-template-columns: 1fr 1fr; gap: clamp(16px, 3.4svh, 44px) 24px }
+  .split, #gateway, #contract { grid-template-columns: minmax(0, 1fr); gap: clamp(18px, 4svh, 44px) } .steps { grid-template-columns: 1fr 1fr; gap: clamp(16px, 3.4svh, 44px) 24px }
   .stage { grid-template-columns: repeat(2, minmax(0, 1fr)); border-radius: 32px } .left { display: flex; justify-content: space-between; align-items: center } .left b { font-size: 46px } .bits { --s: clamp(8px, 1.6vw, 14px) } .field.full { font-size: 13px } .maker code { font-size: 15px } .bill { flex-wrap: wrap; gap: 0 10px; white-space: nowrap } .bill b { font-size: 22px } .bill span { font-size: 15px }
   .steps b { font-size: 26px } .blue .under { margin-top: clamp(14px, 3svh, 36px) }
 }
 @media (max-width: 620px) {
+  .events li:nth-child(n+5) { display: none } .events { gap: 6px } .events b { line-height: 1.3 } .events a { padding-block: 8px } .head .held { margin-top: 10px } .held b { font-size: 46px }
   .stage { padding-block: 14px } canvas.word { height: 34svh } .foot nav { grid-template-columns: auto auto; gap: 8px 28px; font-size: 17px }
   .nav nav { display: none } .head p { font-size: 17px; line-height: 1.42 } .steps p { font-size: 16px; line-height: 1.4; margin-top: 2px } .pill { height: 48px; padding: 0 20px; font-size: 16px } .mine, .reply { padding: 9px 15px; font-size: 16px; line-height: 1.35 } .app { gap: 10px } .field { height: 46px; padding: 0 12px }
   .talk { gap: 9px } .talk li { width: 92%; padding-inline: 20px } .search, .search input { width: 100% } .filters { gap: 8px; margin-bottom: 4px } .filters .chips { flex: 0 0 100%; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none } .filters .chips button { flex: none } .search input, .budget { height: 42px }

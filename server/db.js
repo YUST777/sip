@@ -3,7 +3,7 @@ import { chmodSync, existsSync, readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import pg from 'pg'
 
-const { PGHOST, pass } = process.env
+const { PGHOST, PGPASSWORD, pass } = process.env
 const LOCAL = ['127.0.0.1', 'localhost'].includes(PGHOST)
 const CA = new URL('./supabase-ca.crt', import.meta.url) // Supabase signs its own certificates. Get this file in Database settings > SSL.
 
@@ -15,7 +15,7 @@ export const { name, setup, save, totalOf, recentKeys, usageOf } = READY ? postg
 // save: one request. totalOf: everything a key ever used, in the smallest unit of XLM.
 // recentKeys: used in the last week, so they may still owe something from before a restart. usageOf: one person's last 14 days and last 50 requests.
 function postgres() {
-  const db = new pg.Pool({ password: pass, max: 5, connectionTimeoutMillis: 10_000, ssl: LOCAL ? false : { ca: readFileSync(CA) } })
+  const db = new pg.Pool({ password: PGPASSWORD || pass, max: 5, connectionTimeoutMillis: 10_000, ssl: LOCAL ? false : { ca: readFileSync(CA) } })
   db.on('error', e => console.error('database:', e.message))
   return {
     name: 'Supabase',

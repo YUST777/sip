@@ -17,8 +17,8 @@ const AI = process.env.AI_URL || 'https://modelflare.dev/v1/chat/completions' //
 const PORT = Number(process.env.PORT ?? 4181)
 const CHARGE_EVERY = Number(process.env.SIP_CHARGE_EVERY ?? 60_000)
 const MAX_BODY = 1_000_000 // also keeps requests under the size where the AI doubles its price
-const AI_KEY = process.env.api, LOCAL_SHOP = process.env.SIP_LOCAL_SHOP // the one local address agents may pay, for the demo
-if (!AI_KEY) { console.error('Missing api in .env'); process.exit(1) }
+const AI_KEY = process.env.AI_KEY || process.env.api, LOCAL_SHOP = process.env.SIP_LOCAL_SHOP // the one local address agents may pay, for the demo
+if (!AI_KEY) { console.error('Missing AI_KEY in .env'); process.exit(1) }
 
 const refuse = (status, message) => Object.assign(new Error(message), { status })
 const inXlm = n => Number(n) / 1e7

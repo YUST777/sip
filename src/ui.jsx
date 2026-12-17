@@ -7,9 +7,13 @@ import { xlmPrice } from './prices.js'
 
 // Computers can ask for less motion and we follow that. Opening the site once with ?motion turns it on anyway.
 if (new URLSearchParams(location.search).has('motion')) localStorage.setItem('sip.motion', 'on')
-export const still = matchMedia('(prefers-reduced-motion: reduce)').matches && localStorage.getItem('sip.motion') !== 'on'
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches
+export const still = calm && localStorage.getItem('sip.motion') !== 'on'
 document.documentElement.classList.toggle('still', still)
 export const drift = still ? .3 : 1
+
+/** Only for people whose computer asks for less motion, so the site never just looks broken to them. */
+export const Motion = () => calm && <button type="button" className="motion" onClick={() => { localStorage.setItem('sip.motion', still ? 'on' : 'off'); location.reload() }}>{still ? 'Turn on animations' : 'Turn off animations'}</button>
 
 /** Says something to people who use a screen reader. */
 export const say = text => { document.getElementById('say').textContent = text }

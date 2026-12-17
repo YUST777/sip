@@ -67,6 +67,14 @@ Made for the Stellar Hacks: Full Orbit hackathon. It runs on testnet, so all mon
 | **Claude Code** | Add Sip as an MCP server with one command from the Setup page |
 | **Anything OpenAI-style** | Your server's `/v1` address and a Sip key |
 
+### From a terminal
+
+```bash
+npx github:YUST777/sip --help
+```
+
+`sip wallet`, `sip deposit 10`, `sip key new my-agent --limit 2`, `sip ask`, `sip pay`, `sip withdraw all`. Agents can add `--json`. [All commands](https://sipx.pages.dev/docs/cli)
+
 ### Agents that pay
 
 As an MCP server, Sip gives agents a tool called `sip_pay_api`. It swaps XLM for USDC on Stellar's exchange, pays the API with x402, and charges your key in XLM. In the screenshots above it bought the weather in Cairo for 0.01 USDC.
@@ -81,7 +89,7 @@ As an MCP server, Sip gives agents a tool called `sip_pay_api`. It swaps XLM for
 | The charge for that purchase, in XLM | [`977d0f7b…26568`](https://stellar.expert/explorer/testnet/tx/977d0f7b3ca42d9527cf1bf74c3a227c11f3c7435e62abb0b1c1a39202126568) |
 | An older charge with an x402 purchase in it | [`94060f10…e679d`](https://stellar.expert/explorer/testnet/tx/94060f10887e62b7b2801e8177d66dd41416a44037fd6ff072442d0a176e679d) |
 
-The contract on testnet is the code in this repo. `contract/sip.wasm` and the deployed contract both have the SHA-256 `bd916d056d7eea42853719957251f3e9d4c1af2666fbdee29747aebfe3a632a9`.
+The [proof page](https://sipx.pages.dev/proof) checks these in your browser. The contract on testnet is the code in this repo: GitHub builds it from source on every change and compares it. `contract/sip.wasm` and the deployed contract both have the SHA-256 `bd916d056d7eea42853719957251f3e9d4c1af2666fbdee29747aebfe3a632a9`.
 
 ## What is real, and what isn't yet
 
@@ -93,6 +101,7 @@ Not yet:
 - **The AI server isn't public.** Our AI provider doesn't allow reselling without its approval, and we don't have that yet. The site works for wallets and keys. AI answers need a server on your own computer.
 - **`npm run demo` uses a practice AI** that always says the same thing. Set `AI_URL` and `AI_KEY` for real answers. Everything else in the demo is real.
 - **You trust the server's token count.** The contract stops it from going over your limit, not from counting wrong below it.
+- **The last minute can go unpaid.** Charges reach Stellar about once a minute. Turning off a key or withdrawing before that skips the charge, and Sip loses it. The contract needs a short wait on both before real money.
 - **The weather shop** (`server/shop.js`) is our own demo seller. Its weather is real, and it uses the public x402.org facilitator.
 - **The app in the page** on the site is a demo. It uses the app's real parts with made-up answers, and nothing is paid.
 - **Test wallets are kept for you.** You sign in with Google, and the account gets one wallet. If Sip makes it, we keep its secret, encrypted, so it opens on any computer. That is only OK for test money. With Varial, you hold it yourself.
@@ -112,6 +121,8 @@ Not yet:
 contract/    the Soroban contract
 server/      pay per token, the MCP server, x402 payments
 src/         the site and the dashboard
+cli/         the command line
+public/docs/ the docs, also on sipx.pages.dev/docs
 functions/   Google accounts, on Cloudflare
 desktop/     the desktop app
 docs/        the pictures on this page
@@ -119,7 +130,7 @@ docs/        the pictures on this page
 
 ## How to run
 
-You need Node 24 and nothing else.
+You need Node 22.13 or newer, and nothing else.
 
 ```bash
 npm install
@@ -129,7 +140,7 @@ npm install
 npm run demo
 ```
 
-In about two minutes this makes new testnet wallets, deploys its own copy of the contract, starts the server, and then shows a deposit, a key, an answer, a refused request at the limit, a charge, an x402 purchase and a withdrawal, with the Stellar transactions. After that it opens the dashboard on http://localhost:4280/app, where **Use a test wallet** lets you do it by hand. `npm run demo -- --check` stops after the checks. GitHub runs that on every change.
+In a few minutes this makes new testnet wallets, deploys its own copy of the contract, starts the server, and then shows a deposit, a key, an answer, a refused request at the limit, a charge, an x402 purchase, a withdrawal and the command line, with the Stellar transactions. After that it opens the dashboard on http://localhost:4280/app, where **Use a test wallet** lets you do it by hand. `npm run demo -- --check` stops after the checks. GitHub runs that on every change.
 
 ### The site alone
 

@@ -11,10 +11,22 @@ Status: testnet only, test money only. Made for the Stellar Hacks: Full Orbit ha
 - [Website](https://sipx.pages.dev): wallets, keys, deposits and withdrawals work here, on testnet. Sign in with Google.
 - [Desktop app](https://github.com/YUST777/sip/releases/latest): Linux and Windows.
 - Everything on your own computer, with no account and no AI key: `npm install && npm run demo`. It deploys its own contract and makes real testnet payments. The answers come from a practice AI.
+- From a terminal: `npx github:YUST777/sip --help`. Add `--json` for JSON.
 - The AI server is not public. AI answers need a Sip server on your own computer.
+
+## Docs
+
+- [Start](https://sipx.pages.dev/docs/start.md)
+- [For agents: MCP and x402](https://sipx.pages.dev/docs/agents.md)
+- [Command line](https://sipx.pages.dev/docs/cli.md)
+- [API](https://sipx.pages.dev/docs/api.md)
+- [Contract](https://sipx.pages.dev/docs/contract.md)
+- [Safety and limits](https://sipx.pages.dev/docs/trust.md)
+- [Your own server](https://sipx.pages.dev/docs/server.md)
 
 ## Check it
 
+- [Proof page](https://sipx.pages.dev/proof): checks the contract and transactions in your browser
 - [Source code](https://github.com/YUST777/sip), MIT
 - [README](https://raw.githubusercontent.com/YUST777/sip/main/README.md): how to run, and what is real or not yet
 - [AGENTS.md](https://raw.githubusercontent.com/YUST777/sip/main/AGENTS.md): commands and code map for AI agents

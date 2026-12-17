@@ -9,9 +9,10 @@ import { tidy } from './money.js'
 import { BLUES, shape } from './pixelkey.js'
 import { MODELS, OFFERED, cost, price, short, tokensFor } from './prices.js'
 import { sky } from './sky.js'
-import { Canvas, Copy, Logo, drift, still, useSteps, useXlm } from './ui.jsx'
+import { Canvas, Copy, Logo, Motion, drift, still, useSteps, useXlm } from './ui.jsx'
 import { word } from './word.js'
 
+const REPO = 'https://github.com/YUST777/sip', EXPERT = 'https://stellar.expert/explorer/testnet/', TX = EXPERT + 'tx/', CONTRACT_PAGE = EXPERT + 'contract/CAUEKHQKW6JCQZNHZ2A3ZSLS73ZKEEJLAUBVOC76I66OECTQBXD5HGGX'
 function GetKey({ plain, small }) {
   const { data } = useQuery({ queryKey: ['me'], queryFn: me, retry: 1, staleTime: Infinity }) // the dashboard asks the same thing
   return <Link className={'pill' + (plain ? ' plain' : '') + (small ? ' small' : '')} to="/app">{data?.user ? 'Dashboard' : 'Get a key'}</Link>
@@ -20,7 +21,7 @@ function GetKey({ plain, small }) {
 export const Landing = () => <>
   <header className="nav">
     <Logo />
-    <nav><a href="#how">How it works</a><a href="#mcp">For agents</a><a href="#app">The app</a><a href="#pricing">Pricing</a></nav>
+    <nav><a href="#how">How it works</a><a href="#mcp">For agents</a><a href="#app">The app</a><a href="#pricing">Pricing</a><Link to="/docs">Docs</Link></nav>
     <GetKey small />
   </header>
   <main id="top">
@@ -29,12 +30,13 @@ export const Landing = () => <>
       <h1>Pay for AI<br />per token.</h1>
       <p className="lead">Put in some <Coin />. Get a key. Take back what’s left.</p>
       <p className="actions"><GetKey /><a className="pill plain" href="#pricing">See prices</a></p>
+      {still && <Motion />}
     </section>
-    <OneKey /><How /><Agents /><Gateway /><Download /><Pricing />
+    <OneKey /><How /><Live /><Agents /><Gateway /><Download /><Pricing />
     <footer className="last">
       <div className="foot">
         <div><h2>Start with 10 XLM.</h2><GetKey plain /></div>
-        <nav aria-label="Footer"><a href="#key">Your key</a><a href="#how">How it works</a><a href="#mcp">For agents</a><a href="#app">The app</a><a href="#pricing">Pricing</a><a href={REPO}>GitHub</a></nav>
+        <nav aria-label="Footer"><a href="#key">Your key</a><a href="#how">How it works</a><a href="#mcp">For agents</a><a href="#app">The app</a><a href="#pricing">Pricing</a><Link to="/docs">Docs</Link><Link to="/proof">Proof</Link><a href={REPO}>GitHub</a>{!still && <Motion />}</nav>
       </div>
       <Canvas className="word" id="word" role="img" aria-label="Sip" draw={c => word(c, still)} />
     </footer>
@@ -46,7 +48,6 @@ const TUX = ['...kkkkkk...', '..kkkkkkkk..', '..kwwkkwwk..', '..kwkkkkwk..', '..
 const PANES = ['bbbbbb.bbbbbb', 'bllbbb.bllbbb', 'blbbbb.blbbbb', 'bbbbbb.bbbbbb', 'bbbbbb.bbbbbb', 'bbbbbb.bbbbbb', '.............', 'bbbbbb.bbbbbb', 'bllbbb.bllbbb', 'blbbbb.blbbbb', 'bbbbbb.bbbbbb', 'bbbbbb.bbbbbb', 'bbbbbb.bbbbbb']
 const INKS = { k: '#04202e', w: '#fff', y: '#f5a623', b: '#1e7fd0', l: '#8cc4f0' }
 const Pixels = ({ rows }) => <svg viewBox={`0 0 ${rows[0].length} ${rows.length}`} aria-hidden="true">{rows.flatMap((row, y) => [...row].map((c, x) => INKS[c] && <rect key={x + '.' + y} x={x} y={y} width="1.02" height="1.02" fill={INKS[c]} />))}</svg>
-const REPO = 'https://github.com/YUST777/sip'
 const Download = () => <section className="wrap" id="app">
   <div className="head"><div><h2>Code with sip.code</h2><p>It asks before it pays. Try it. The download needs <a href={REPO + '#your-own-server'}>your own server</a> for now.</p></div>
     <ul className="systems">{[['Linux', TUX, 'sip-linux.AppImage'], ['Windows', PANES, 'sip-windows.exe']].map(([name, rows, file]) => <li key={name}><a href={`${REPO}/releases/latest/download/${file}`}><Pixels rows={rows} /><span><b>{name}</b>Download</span></a></li>)}</ul></div>
@@ -107,6 +108,25 @@ function How() {
       <b>{big}</b><h3>{title}</h3><p>{text}</p>
     </li>)}</ol>
   </div></section>
+}
+
+// ---------- The contract, live ----------
+const DID = { deposited: 'Money in', withdrawn: 'Money out', key_set: 'Key limit set', charged: 'Paid by a key' }
+const ago = at => { const s = Math.max(0, (Date.now() - at) / 1000); return s < 60 ? 'now' : s < 3600 ? Math.floor(s / 60) + ' min ago' : s < 86400 ? Math.floor(s / 3600) + ' h ago' : Math.floor(s / 86400) + ' d ago' }
+const some = n => n && n < 1000n ? '<0.0001' : String(Number((Number(n) / 1e7).toFixed(4)))
+function Live() {
+  const list = useRef(), seen = useSteps(list, [0])
+  // The Stellar library is big, so it loads when someone gets here.
+  const { data, isError } = useQuery({ queryKey: ['live'], queryFn: () => import('./chain.js').then(c => c.live()), enabled: !!seen, refetchInterval: 15_000 })
+  return <section className="wrap" id="contract">
+    <div className="head"><h2>The contract,<br />right now.</h2><p>Every line is a real transaction on Stellar’s test network. Open one to check it.</p>
+      <p className="held"><b>{data ? (Number(data.held) / 1e7).toFixed(2) : '–'}</b><span>test XLM inside</span></p>
+      <p className="under"><a className="pill" href={CONTRACT_PAGE} target="_blank" rel="noreferrer">Open the contract</a><Link className="pill plain" to="/proof">See the proof</Link></p>
+    </div>
+    <ol className="events" ref={list} aria-label="Latest transactions">{data?.events.slice(0, 6).map((e, i) => <li key={e.hash + e.what} style={{ '--i': i }}><a href={TX + e.hash} target="_blank" rel="noreferrer">
+      <i className={e.what} aria-hidden="true" /><span><b>{DID[e.what] ?? e.what}</b><small>{ago(e.at)} · {e.hash.slice(0, 6)}…{e.hash.slice(-4)}</small></span><strong>{some(e.amount ?? e.limit)} XLM</strong></a></li>)}
+      {!data?.events.length && <li className="quiet">{isError ? 'Can’t reach Stellar right now.' : data ? 'Nothing in the last two days.' : 'Asking Stellar…'}</li>}</ol>
+  </section>
 }
 
 // ---------- Agents ----------
