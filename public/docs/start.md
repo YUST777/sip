@@ -12,7 +12,7 @@ You need Node 22.13 or newer. No account.
 npx github:YUST777/sip wallet
 npx github:YUST777/sip deposit 10
 npx github:YUST777/sip key new me --limit 2
-npx github:YUST777/sip ask "What is Soroban?" --receipt
+npx github:YUST777/sip ask "What is a smart contract?" --receipt
 ```
 
 The last one prints a real answer, how many tokens it took, and the Stellar transaction that paid for it.

@@ -16,7 +16,7 @@ The first run downloads Sip, which takes a minute or two. Or in a copy of the pr
 sip wallet
 sip deposit 10
 sip key new my-agent --limit 2
-sip ask "What is Soroban?" --receipt
+sip ask "What is a smart contract?" --receipt
 sip key off my-agent
 sip withdraw all
 ```
