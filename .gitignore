@@ -5,3 +5,4 @@ dist-desktop
 .dev.vars
 .wrangler
 release
+usage.db*

@@ -20,7 +20,7 @@ const PASTA = Array.from({ length: 24 * 16 }, (_, i) => {
   return [x, y, far < 5.6 ? INK[TOP[x + '.' + y]] ?? (Math.floor(far * 1.5 + Math.atan2(dy, dx) * 1.6 + 9) % 2 ? '#f7c948' : '#eaa92b') : far < 6.3 ? '#d5e6f2' : far < 7.6 ? '#fff' : (x + y) % 8 < 4 ? '#8cc4f0' : '#a9d4f5']
 })
 const Photo = () => <svg className="pasta" viewBox="0 0 24 16" preserveAspectRatio="xMidYMid slice" role="img" aria-label="A bowl of pasta">{PASTA.map(([x, y, c]) => <rect key={x + '.' + y} x={x} y={y} width="1.03" height="1.03" fill={c} />)}</svg>
-const Phone = ({ photo }) => <div className="phone" aria-hidden="true"><div className="shot">{photo && <Photo />}</div><b>Tomato pasta</b><span>20 min, 2 people</span><i /><i /><i /><em>Start cooking</em></div>
+const Phone = ({ photo }) => <div className="phone" aria-hidden="true"><div className="url"><Icon name="reload" /><span>localhost:3000</span><u /></div><div className="shot">{photo && <Photo />}</div><b>Tomato pasta</b><span>20 min, 2 people</span><i /><i /><i /><em>Start cooking</em></div>
 
 export function Demo() {
   const box = useRef(), seen = useSteps(box, [0]), [run, setRun] = useState(0), [at, setAt] = useState(0), [typed, setTyped] = useState(''), [reply, setReply] = useState(null), { data: rate } = useXlm()

@@ -4,7 +4,7 @@ import http from 'node:http'
 import { Keypair } from '@stellar/stellar-sdk'
 import { CONTRACT, balance, hashKey, keyInfo, signInDigest, signInText } from '../src/chain.js'
 import { OFFERED, xlmPrice } from '../src/prices.js'
-import { db, recentKeys, save, setup, totalOf, usageOf } from './db.js'
+import { name, recentKeys, save, setup, totalOf, usageOf } from './db.js'
 import { plan, toXlm, usageCost, usageReader } from './bill.js'
 import { mcp } from './mcp.js'
 import { checkUrl, safeFetch } from './safe-fetch.js'
@@ -22,7 +22,7 @@ const inXlm = n => Number(n) / 1e7
 const wait = ms => new Promise(r => setTimeout(r, ms))
 
 // ---------- What each key used ----------
-// The database has every request, so after a restart we know what is still owed. Without it, a crash forgives up to a minute.
+// The database has every request, so after a restart we know what is still owed.
 const keys = new Map() // hash in hex -> { id, hash, owner, total, settled, reserved }
 const owed = owner => [...keys.values()].reduce((sum, k) => k.owner === owner ? sum + k.total - k.settled + k.reserved : sum, 0n)
 
@@ -177,7 +177,6 @@ async function usage(req) {
   let good = false
   try { good = left > 0 && left < 90_000_000 && Keypair.fromPublicKey(address).verify(Buffer.from(await signInDigest(signInText(address, Number(until)))), Buffer.from(signature, 'base64')) } catch { /* not a real address */ }
   if (!good) throw refuse(401, 'Sign in with your wallet again.')
-  if (!db) throw refuse(503, 'The database isn’t connected yet, so there is no usage to show.')
   return usageOf(address)
 }
 
@@ -209,7 +208,7 @@ for (const id of await recentKeys()) { // charge what was still owed when the se
   const hash = new Uint8Array(Buffer.from(id, 'hex')), info = await keyInfo(hash)
   if (info) await load(id, hash, info)
 }
-if (!db) console.log('No database. Usage is only kept in memory.')
+console.log('Usage is kept in ' + name)
 server.listen(PORT, '127.0.0.1', () => console.log(`Sip on http://127.0.0.1:${PORT}/v1 and /mcp, contract ${CONTRACT}`))
 
 const timer = setInterval(settle, CHARGE_EVERY)
