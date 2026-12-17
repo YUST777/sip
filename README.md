@@ -35,17 +35,6 @@ Made for the Stellar Hacks: Full Orbit hackathon. It runs on testnet, so all mon
 
 ## How it works
 
-```mermaid
-flowchart LR
-  You -- put in XLM --> Contract[Sip contract]
-  You -- paste a key --> Agent[Your AI agent]
-  Agent -- asks --> Server[Sip server]
-  Server -- tokens --> AI
-  Server -- x402 --> API[Paid APIs]
-  Server -- charges what it cost --> Contract
-  Contract -- the rest --> You
-```
-
 1. `deposit` puts your XLM in the contract. Only your wallet can withdraw it.
 2. `set_key` makes a key with a limit. The chain only sees the key's SHA-256 hash.
 3. You send requests with the key. The Sip server counts the tokens and calls `charge`, and the contract refuses anything above the limit.
