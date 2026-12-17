@@ -1,5 +1,6 @@
 // The Sip server. A Sip key can ask an AI (OpenAI-style), pay x402 APIs, or do both through MCP.
 // Every spend works the same: check the contract, set the most it could cost aside, do it, then charge what it really cost.
+import { setDefaultAutoSelectFamilyAttemptTimeout } from 'node:net'
 import http from 'node:http'
 import { Keypair } from '@stellar/stellar-sdk'
 import { CONTRACT, balance, hashKey, keyInfo, signInDigest, signInText } from '../src/chain.js'
@@ -9,6 +10,8 @@ import { plan, toXlm, usageCost, usageReader } from './bill.js'
 import { mcp } from './mcp.js'
 import { checkUrl, safeFetch } from './safe-fetch.js'
 import { chargeKey, pickOffer, signPayment, x402 } from './wallet.js'
+
+setDefaultAutoSelectFamilyAttemptTimeout(3000) // Node gives up on an address after 250 ms, too short for far away servers
 
 const AI = 'https://modelflare.dev/v1/chat/completions'
 const PORT = Number(process.env.PORT ?? 4181)

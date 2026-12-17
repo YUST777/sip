@@ -1,9 +1,12 @@
 // A demo seller, separate from Sip: real weather for 0.01 USDC, sold with x402 on Stellar testnet.
 // Anyone with an x402 client can buy from it. Coinbase's public facilitator checks and settles the payment.
+import { setDefaultAutoSelectFamilyAttemptTimeout } from 'node:net'
 import express from 'express'
 import { HTTPFacilitatorClient } from '@x402/core/server'
 import { paymentMiddleware, x402ResourceServer } from '@x402/express'
 import { ExactStellarScheme } from '@x402/stellar/exact/server'
+
+setDefaultAutoSelectFamilyAttemptTimeout(3000) // Node gives up on an address after 250 ms, too short for far away servers
 
 const payTo = process.env.SHOP_ADDRESS, PORT = Number(process.env.SHOP_PORT ?? 4182)
 if (!payTo) { console.error('Missing SHOP_ADDRESS in .env'); process.exit(1) }
