@@ -1,5 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
+import { me } from './account.js'
 import { claudeSetup, openCodeSetup } from './api.js'
 import { Coin } from './coin.jsx'
 import { Demo } from './demo.jsx'
@@ -10,7 +12,10 @@ import { sky } from './sky.js'
 import { Canvas, Copy, Logo, drift, still, useSteps, useXlm } from './ui.jsx'
 import { word } from './word.js'
 
-const GetKey = ({ plain, small }) => <Link className={'pill' + (plain ? ' plain' : '') + (small ? ' small' : '')} to="/app">Get a key</Link>
+function GetKey({ plain, small }) {
+  const { data } = useQuery({ queryKey: ['me'], queryFn: me, retry: 1, staleTime: Infinity }) // the dashboard asks the same thing
+  return <Link className={'pill' + (plain ? ' plain' : '') + (small ? ' small' : '')} to="/app">{data?.user ? 'Dashboard' : 'Get a key'}</Link>
+}
 
 export const Landing = () => <>
   <header className="nav">
