@@ -30,16 +30,17 @@ async function price() {
  * db: see store.js. wallet: see wallet.js. ai(request, signal): answers like OpenAI, as a Response.
  * web: { check(address), fetch(url, options) }, for addresses that agents choose.
  * caps: { output, everyone, person }, the longest answer in tokens, and dollars of AI a day. later(promise) keeps working after the answer is sent.
+ * chain: what the contract says about a key and a balance, and what one XLM costs. Only the tests give their own.
  */
-export function makeSip({ db, wallet, ai, web, caps = {}, later }) {
+export function makeSip({ db, wallet, ai, web, caps = {}, later, chain = { keyInfo, balance, price } }) {
   const store = makeStore(db)
 
   /** What this key can still spend, counting use that isn't on Stellar yet. */
   async function open(secret) {
     if (!/^sip_[\w-]{43}$/.test(secret ?? '')) throw refuse(401, 'That isn’t a Sip key.')
-    const hash = await hashKey(secret), id = toHex(hash), info = await keyInfo(hash)
+    const hash = await hashKey(secret), id = toHex(hash), info = await chain.keyInfo(hash)
     if (!info) throw refuse(401, 'Sip doesn’t know this key.')
-    const before = await store.owed(info.owner), money = Number(await balance(info.owner)), limit = Math.min(Number(info.limit), 9e15)
+    const before = await store.owed(info.owner), money = Number(await chain.balance(info.owner)), limit = Math.min(Number(info.limit), 9e15)
     const total = await store.see(id, info.owner, Number(info.spent)), [after, held] = await Promise.all([store.owed(info.owner), store.held(id)])
     const safe = money - Math.max(0, before - after) // a charge may land while we read, so take the careful number
     return { key: { id, owner: info.owner, total }, limit, balance: safe, available: Math.min(limit - total - held, safe - after) }
@@ -76,18 +77,26 @@ export function makeSip({ db, wallet, ai, web, caps = {}, later }) {
           await hold(); await store.trying(k.id, k.used)
           try {
             const { hash } = await wallet.charge(fromHex(k.id), k.used, k.read, k.written)
-            await store.settled(k, hash); console.log(`charged ${k.id.slice(0, 8)} ${inXlm(k.used - k.settled)} XLM for ${k.read} + ${k.written} tokens ${hash}`)
-          } catch (e) { failed = true; console.error(`not charged ${k.id.slice(0, 8)}: ${e.message} ${String(e.detail ?? '').slice(0, 300)}`); await store.wait(k.id, e.code ? 60_000 : 10_000) } // stays owed. Stellar's servers are sometimes behind and refuse for no reason, so always try again
+            await store.settled(k, hash)
+            console.log(`charged ${k.id.slice(0, 8)} ${inXlm(k.used - k.settled)} XLM for ${k.read} + ${k.written} tokens ${hash}`)
+          } catch (e) {
+            // It stays owed. Stellar's servers are sometimes behind and refuse for no reason, so always try again.
+            failed = true
+            console.error(`not charged ${k.id.slice(0, 8)}: ${e.message} ${String(e.detail ?? '').slice(0, 300)}`)
+            await store.wait(k.id, e.code ? 60_000 : 10_000)
+          }
         }
       })
     }
     return failed
   }
-  const settleLater = () => later(settle().then(async failed => { if (failed) { await wait(11_000); await settle() } }).catch(e => console.error('settle:', e.message)))
+  const settleLater = () => later((async () => {
+    if (await settle()) { await wait(11_000); await settle() }
+  })().catch(e => console.error('settle:', e.message)))
 
   // ---------- AI ----------
   async function chat(secret, body, size) {
-    const [xlm, at] = await Promise.all([price(), open(secret)]), { key } = at
+    const [xlm, at] = await Promise.all([chain.price(), open(secret)]), { key } = at
     const { model, send, most, dollars } = plan(body, size, at.available, xlm, caps.output)
     if (caps.everyone) {
       const { everyone, mine } = await store.today(key.owner)
@@ -99,7 +108,10 @@ export function makeSip({ db, wallet, ai, web, caps = {}, later }) {
     const finish = async (usage, letters) => {
       usage ??= { prompt_tokens: Math.ceil(size / 4), completion_tokens: Math.ceil(letters / 4) }
       const paid = usageCost(model, usage)
-      await store.spend(id, { key: key.id, owner: key.owner, model: model.name, cost: Math.min(most, toXlm(paid, xlm)), dollars: paid, read: usage.prompt_tokens, cached: usage.prompt_tokens_details?.cached_tokens, written: usage.completion_tokens })
+      await store.spend(id, {
+        key: key.id, owner: key.owner, model: model.name, cost: Math.min(most, toXlm(paid, xlm)), dollars: paid,
+        read: usage.prompt_tokens, cached: usage.prompt_tokens_details?.cached_tokens, written: usage.completion_tokens,
+      })
       if (send.stream) settleLater()
     }
     let answer
@@ -115,7 +127,11 @@ export function makeSip({ db, wallet, ai, web, caps = {}, later }) {
         await finish(said.usage, (said.choices?.[0]?.message?.content ?? '').length)
         return said
       }
-    } catch (e) { await store.release(id); throw e.status ? e : (console.error(e), refuse(502, 'The AI isn’t available right now.')) }
+    } catch (e) {
+      await store.release(id)
+      if (e.status) throw e
+      console.error(e); throw refuse(502, 'The AI isn’t available right now.')
+    }
     const { readable, writable } = new TransformStream(), out = writable.getWriter(), reader = usageReader()
     later((async () => {
       // Keeps reading if they leave, so the count stays right.
@@ -133,8 +149,11 @@ export function makeSip({ db, wallet, ai, web, caps = {}, later }) {
     if (!url) throw refuse(400, 'Give a public https:// address.')
     if (!['GET', 'POST'].includes(method) || (body != null && typeof body !== 'string') || !(max > 0 && max < 1e9)) throw refuse(400, 'Check method, body and max_xlm.')
     await open(secret) // no free fetching for strangers
-    const request = { method, body: method === 'POST' ? body : undefined, headers: { accept: 'application/json', ...(method === 'POST' && body && { 'content-type': 'application/json' }) } }
-    const call = headers => web.fetch(url, { ...request, headers: { ...request.headers, ...headers } }).catch(e => { throw refuse(502, 'Can’t reach that API: ' + (e.cause?.message ?? e.message)) })
+    const sends = method === 'POST' && body ? { accept: 'application/json', 'content-type': 'application/json' } : { accept: 'application/json' }
+    const call = async headers => {
+      try { return await web.fetch(url, { method, body: method === 'POST' ? body : undefined, headers: { ...sends, ...headers } }) }
+      catch (e) { throw refuse(502, 'Can’t reach that API: ' + (e.cause?.message ?? e.message)) }
+    }
 
     const first = await call()
     if (first.status !== 402) return { status: first.status, body: first.text, paid_xlm: 0 }
@@ -143,7 +162,7 @@ export function makeSip({ db, wallet, ai, web, caps = {}, later }) {
     const chosen = pickOffer(required)
     if (!chosen) throw refuse(502, 'That API doesn’t take USDC or XLM on Stellar testnet.')
 
-    const cost = chosen.xlm ? Number(chosen.xlm) : toXlm(chosen.dollars, await price())
+    const cost = chosen.xlm ? Number(chosen.xlm) : toXlm(chosen.dollars, await chain.price())
     if (inXlm(cost) > max) throw refuse(402, `It costs ${inXlm(cost)} XLM, and max_xlm is ${max}. Nothing was paid.`)
     const at = await open(secret), { key, available } = at
     if (cost > available) throw refuse(402, `It costs ${inXlm(cost)} XLM, but this key has ${inXlm(Math.max(0, available))} left. Nothing was paid.`)
@@ -158,7 +177,9 @@ export function makeSip({ db, wallet, ai, web, caps = {}, later }) {
 
     // From here the API holds a signed payment. Only Stellar decides if it was used, whatever the API says.
     const paid = () => wallet.used(payment.proof).then(r => r.yes, () => false)
-    const watch = () => later((async () => { for (let i = 0; i < 6; i++) { await wait(4000); if (await paid()) return charge() } })()) // after that, settle() keeps asking
+    const watch = () => later((async () => {
+      for (let i = 0; i < 6; i++) { await wait(4000); if (await paid()) return charge() } // after that, settle() keeps asking
+    })())
     let second
     try { second = await call(payment.headers) } catch (e) { watch(); throw e }
     if (!await paid()) { watch(); return { status: second.status, body: second.text, paid_xlm: 0, note: 'Not paid yet. If the API takes the payment later, it will be charged.' } }
@@ -169,8 +190,14 @@ export function makeSip({ db, wallet, ai, web, caps = {}, later }) {
 
   /** The tools an agent gets, tied to one key. */
   const agent = secret => ({
-    async balance() { const { key, limit, available } = await open(secret); return `This key can still spend ${inXlm(Math.max(0, available))} XLM. Its limit is ${inXlm(limit)} XLM and it used ${inXlm(key.total)}.` },
-    async ask({ prompt, model }) { const body = { model, messages: [{ role: 'user', content: prompt }] }; return (await chat(secret, body, JSON.stringify(body).length * 3)).choices[0].message.content ?? 'The AI ran out of room before it answered.' },
+    async balance() {
+      const { key, limit, available } = await open(secret)
+      return `This key can still spend ${inXlm(Math.max(0, available))} XLM. Its limit is ${inXlm(limit)} XLM and it used ${inXlm(key.total)}.`
+    },
+    async ask({ prompt, model }) {
+      const body = { model, messages: [{ role: 'user', content: prompt }] }, said = await chat(secret, body, JSON.stringify(body).length * 3)
+      return said.choices[0].message.content ?? 'The AI ran out of room before it answered.'
+    },
     pay: input => pay(secret, input),
   })
 
@@ -197,7 +224,10 @@ export function makeSip({ db, wallet, ai, web, caps = {}, later }) {
     'GET /v1/models': () => ({ object: 'list', data: OFFERED.map(m => ({ id: m.name, object: 'model', owned_by: m.maker })) }),
     'POST /v1/chat/completions': async r => { const { body, size } = await readBody(r); return chat(secretOf(r), body, size) },
     'POST /v1/pay': async r => pay(secretOf(r), (await readBody(r)).body ?? {}),
-    'GET /v1/balance': async r => { const { key, limit, available } = await open(secretOf(r)); return { left: inXlm(Math.max(0, available)), used: inXlm(key.total), limit: inXlm(limit), dollars: await price().catch(() => null) } },
+    'GET /v1/balance': async r => {
+      const { key, limit, available } = await open(secretOf(r))
+      return { left: inXlm(Math.max(0, available)), used: inXlm(key.total), limit: inXlm(limit), dollars: await chain.price().catch(() => null) }
+    },
     'GET /v1/usage': usage,
     'POST /mcp': async r => { const { body } = await readBody(r), secret = secretOf(r); await open(secret); return mcp(r, body, agent(secret)) },
   }

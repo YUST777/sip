@@ -87,7 +87,7 @@ const COMMANDS = {
     return [list.map(k => `${k.name}: ${k.on ? `used ${k.used_xlm} of ${k.limit_xlm} XLM` : `off, used ${k.used_xlm} XLM`}`).join('\n') || 'No keys yet.', list]
   },
   async ask(words, { model = OFFERED[0].name, receipt }) {
-    if (!words.length) fail('Ask something: sip ask "What is a smart contract?"')
+    if (!words.length) fail('Ask something: sip ask "What is a smart contract, in one sentence?"')
     const r = await call('/v1/chat/completions', { model, messages: [{ role: 'user', content: words.join(' ') }] }), answer = r.choices[0].message.content ?? ''
     const tokens = { read: r.usage.prompt_tokens, written: r.usage.completion_tokens }, data = { answer, model, tokens }
     if (!receipt) return [answer, data]

@@ -12,7 +12,7 @@ Made for the Stellar Hacks: Full Orbit hackathon. It runs on testnet, so all mon
 npx github:YUST777/sip wallet
 npx github:YUST777/sip deposit 10
 npx github:YUST777/sip key new me --limit 2
-npx github:YUST777/sip ask "What is a smart contract?" --receipt
+npx github:YUST777/sip ask "What is a smart contract, in one sentence?" --receipt
 ```
 
 The last one prints the answer, its tokens, and the Stellar transaction that paid for it. Or run all of Sip on your own computer: `npm install && npm run demo`
@@ -140,6 +140,22 @@ docs/        the pictures on this page
 
 You need Node 22.13 or newer, and nothing else.
 
+### The quick way: a real AI answer, paid on Stellar
+
+No account, no key of yours and no copy of the code. It takes about two minutes, most of it the first download. The wallet is new and gets its free test XLM by itself.
+
+```bash
+npx github:YUST777/sip wallet
+npx github:YUST777/sip deposit 10
+npx github:YUST777/sip key new me --limit 2
+npx github:YUST777/sip ask "What is a smart contract, in one sentence?" --receipt
+npx github:YUST777/sip pay "https://sipx.pages.dev/weather?city=Cairo"
+```
+
+The last two use the live server. The first is a real AI model, the second buys from an API with x402.
+
+### All of it on your computer
+
 ```bash
 npm install
 ```
@@ -194,6 +210,14 @@ npm test
 
 ```bash
 cd contract && cargo test
+```
+
+`server/core.test.js` runs whole requests against a pretend Stellar: a charge that fails and is tried again, an API that takes the money and then breaks, and a payment nobody took.
+
+To check that `contract/sip.wasm` comes from this source, build it with Rust 1.97.0 and Stellar CLI 30.1.0, and compare. GitHub does [the same on every change](https://github.com/YUST777/sip/actions/workflows/test.yml):
+
+```bash
+cd contract && stellar contract build && cmp target/wasm32v1-none/release/sip.wasm sip.wasm && echo same
 ```
 
 `npm run try` does everything once for real with the public server on testnet: deposit, key, AI answer, limit, withdrawal. It takes about 8 minutes, because it waits for the money to come free. `SIP_URL` picks another server.
