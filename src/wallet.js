@@ -33,10 +33,10 @@ async function connectFreighter() {
   }
 }
 
-/** A throwaway testnet key kept in this browser. Never do this with real money. */
-async function connectTest() {
-  const key = Keypair.fromSecret(localStorage.getItem(KEY) ?? Keypair.random().secret())
-  localStorage.setItem(KEY, key.secret())
+/** A throwaway testnet key. It belongs to the Google account, or to this browser when there are no accounts. Never do this with real money. */
+async function connectTest(secret) {
+  const key = Keypair.fromSecret(secret ?? localStorage.getItem(KEY) ?? Keypair.random().secret())
+  if (!secret) localStorage.setItem(KEY, key.secret())
   await fill(key.publicKey())
   return {
     name: 'Test wallet', address: key.publicKey(),
@@ -45,10 +45,12 @@ async function connectTest() {
   }
 }
 
-/** The test wallet in this browser, if it has one. */
-export const testAddress = () => { const s = localStorage.getItem(KEY); return s && Keypair.fromSecret(s).publicKey() }
+/** The test key in this browser, until an account takes it over. */
+export const localSecret = () => localStorage.getItem(KEY)
+export const forgetLocal = () => { localStorage.removeItem(KEY); localStorage.removeItem(USED) }
 
 const KINDS = { freighter: connectFreighter, test: connectTest }
-export async function connect(kind) { const wallet = await KINDS[kind](); localStorage.setItem(USED, kind); return { ...wallet, kind } }
+export const connect = (kind, secret) => KINDS[kind](secret)
+export const remember = kind => localStorage.setItem(USED, kind)
 export const lastUsed = () => KINDS[localStorage.getItem(USED)] && localStorage.getItem(USED)
 export const disconnect = () => localStorage.removeItem(USED) // the test key stays, so its money isn't lost

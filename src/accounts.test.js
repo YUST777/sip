@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { clean, googleUser, makeSession, readSession } from '../functions/api/[[path]].js'
+import { cleanNames, googleUser, makeSession, readSession, seal, unseal } from '../functions/api/[[path]].js'
 
 const b64 = x => Buffer.from(typeof x === 'string' ? x : JSON.stringify(x)).toString('base64url')
 test('only a fresh Google token made for us is accepted', async () => {
@@ -18,6 +18,8 @@ test('a session can’t be changed or used after it ends', async () => {
   assert.equal(await readSession(s, 'secret'), '123'); assert.equal(await readSession(s, 'other'), null); assert.equal(await readSession(s.replace('123', '124'), 'secret'), null)
   assert.equal(await readSession(await makeSession('123', 'secret', Date.now() - 1), 'secret'), null); assert.equal(await readSession(undefined, 'secret'), null)
 })
-test('only known fields are saved', () => {
-  assert.deepEqual(clean({ name: 'x', wallet: { kind: 'evil', address: 'G' }, names: { bad: 'x', ['a'.repeat(64)]: 'y'.repeat(50) } }), { names: { ['a'.repeat(64)]: 'y'.repeat(24) } })
+test('only known key names are saved', () => { assert.deepEqual(cleanNames({ bad: 'x', ['a'.repeat(64)]: 'y'.repeat(50) }), { ['a'.repeat(64)]: 'y'.repeat(24) }); assert.deepEqual(cleanNames(null), {}) })
+test('a wallet secret opens only for its own account', async () => {
+  const sealed = await seal('SABC', '1', 'secret'); assert.ok(!sealed.includes('SABC'))
+  assert.equal(await unseal(sealed, '1', 'secret'), 'SABC'); await assert.rejects(unseal(sealed, '2', 'secret')); await assert.rejects(unseal(sealed, '1', 'other'))
 })

@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, Outlet, useLocation } from '@tanstack/react-router'
-import { googleButton, me, remember, signIn, signOut } from './account.js'
+import { googleButton, me, register, saveNames, signIn, signOut, walletSecret } from './account.js'
 import { API, claudeSetup, openCodeSetup } from './api.js'
 import { setKey } from './chain.js'
 import { Edit, Made, Pay } from './dialogs.jsx'
@@ -12,7 +12,7 @@ import { Face, Icon, Side, useSide } from './side.jsx'
 import { Sip, neat, onStellar, spent, useAccount, useHistory, useNameOf, useSend, useSip, useUsage, useWorth } from './sip.js'
 import { sky } from './sky.js'
 import { Canvas, Copy, Logo, PixelKey, drift, useXlm } from './ui.jsx'
-import { connect, disconnect, lastUsed, testAddress } from './wallet.js'
+import { connect, disconnect, forgetLocal, lastUsed, localSecret, remember } from './wallet.js'
 import './app.css'
 
 const PAGES = [['/app', 'Overview', 'home'], ['/app/keys', 'API keys', 'key'], ['/app/usage', 'Usage', 'bars'], ['/app/payments', 'Payments', 'swap'], ['/app/setup', 'Setup', 'plug']]
@@ -21,13 +21,15 @@ export function Dashboard() {
   const [wallet, setWallet] = useState(null), [popup, open] = useState(null), [wide, toggle] = useSide(), path = useLocation({ select: l => l.pathname.replace(/\/$/, '') })
   const [names, setNames] = useState(() => JSON.parse(localStorage.getItem('sip.names') ?? '{}')) // only on this device, they are nobody else's business
   useEffect(() => { const was = document.title; document.title = 'Sip dashboard'; return () => { document.title = was } }, [])
-  const client = useQueryClient(), { data: account, isError } = useQuery({ queryKey: ['me'], queryFn: me, retry: 1, staleTime: Infinity }), user = account?.user
-  const keep = change => { if (user) remember(change).catch(e => console.warn(e)) } // nice to have, the money never depends on it
-  if (!account && !isError) return null
-  if (account?.client && !user) return <SignIn client={account.client} onUser={user => client.setQueryData(['me'], a => ({ ...a, user }))} />
-  async function leave() { disconnect(); setWallet(null); if (user) { await signOut().catch(e => console.warn(e)); client.setQueryData(['me'], a => ({ ...a, user: null })) } }
-  if (!wallet) return <Gate user={user} onLeave={leave} onWallet={w => { setNames(n => ({ ...user?.names, ...n })); setWallet(w); keep({ wallet: { kind: w.kind, address: w.address } }) }} />
-  const rename = (id, name) => { const all = { ...names, [id]: name }; localStorage.setItem('sip.names', JSON.stringify(all)); setNames(all); keep({ names: all }) }
+  const client = useQueryClient(), { data: account, error, refetch } = useQuery({ queryKey: ['me'], queryFn: me, retry: 1, staleTime: Infinity }), user = account?.user
+  const setUser = user => client.setQueryData(['me'], a => ({ ...a, user }))
+  if (error && !account) return <Cover title="Can’t reach Sip."><p className="lead">{error.message}</p><p className="actions"><button className="pill" onClick={() => refetch()}>Try again</button></p></Cover>
+  if (!account) return null
+  if (account?.client && !user) return <SignIn client={account.client} onUser={setUser} />
+  async function leave() { disconnect(); setWallet(null); if (user) { await signOut().catch(e => console.warn(e)); setUser(null) } }
+  const enter = w => { setNames(n => ({ ...user?.names, ...n })); setWallet(w) }
+  if (!wallet) return user ? <Wallet user={user} onUser={setUser} onLeave={leave} onWallet={enter} /> : <Gate onWallet={enter} />
+  const rename = (id, name) => { const all = { ...names, [id]: name }; localStorage.setItem('sip.names', JSON.stringify(all)); setNames(all); if (user) saveNames(all).catch(e => console.warn(e)) }
   return <Sip value={{ wallet, open, names, rename }}>
     <div className={'shell' + (wide ? '' : ' thin')} id="home">
       <Side open={wide} toggle={toggle} logo={mark => <Logo aria-label="Sip">{mark}</Logo>}>
@@ -48,38 +50,52 @@ export function Dashboard() {
 }
 const Trouble = () => useAccount().isError && <p className="oops" role="alert">Can’t reach Stellar right now. Trying again.</p>
 
+const Cover = ({ title, children }) => <section className="hero" id="gate"><Canvas id="sky" aria-hidden="true" draw={c => sky(c, .62, drift)} /><Logo /><h1>{title}</h1>{children}</section>
+const Oops = ({ children }) => <p className="oops" id="gateError" role="alert">{children}</p>
+
+// ---------- 1. Google ----------
 function SignIn({ client, onUser }) {
   const box = useRef(), [oops, setOops] = useState('')
   useEffect(() => { googleButton(box.current, client, token => { setOops(''); signIn(token).then(r => onUser(r.user)).catch(e => setOops(e.message)) }).catch(e => setOops(e.message)) }, [])
-  return <section className="hero" id="gate">
-    <Canvas id="sky" aria-hidden="true" draw={c => sky(c, .62, drift)} />
-    <Logo />
-    <h1>Sign in.</h1>
-    <p className="lead">First your account, then your wallet.</p>
-    <div className="google" ref={box} />
-    <p className="oops" id="gateError" role="alert">{oops}</p>
-  </section>
+  return <Cover title="Sign in."><p className="lead">Your wallet comes with your account.</p><div className="google" ref={box} /><Oops>{oops}</Oops></Cover>
 }
 
+// ---------- 2. The account's wallet. Picked once, then it opens by itself ----------
 const brief = address => address.slice(0, 4) + '…' + address.slice(-4)
-function Gate({ user, onLeave, onWallet }) {
+function Wallet({ user, onUser, onLeave, onWallet }) {
+  const [trying, setTrying] = useState(''), [oops, setOops] = useState(''), mine = user.wallet
+  const attempt = async (kind, job) => { setOops(''); setTrying(kind); try { await job() } catch (e) { setOops(e.message); setTrying('') } }
+  const add = kind => attempt(kind, async () => {
+    const wallet = await connect(kind), { user } = await register({ kind, address: wallet.address, secret: kind === 'test' ? localSecret() : undefined })
+    if (kind === 'test') forgetLocal() // the account has it now
+    onUser(user); onWallet(wallet)
+  })
+  const open = () => attempt(mine.kind, async () => {
+    const wallet = await connect(mine.kind, mine.kind === 'test' ? await walletSecret() : undefined)
+    if (wallet.address !== mine.address) throw new Error(`Your account uses ${brief(mine.address)}. Pick that one in Freighter, then try again.`)
+    onWallet(wallet)
+  })
+  useEffect(() => { if (mine) open() }, [])
+  const door = (kind, name, go, plain = '') => <button className={'pill' + plain} data-wallet={kind} disabled={!!trying} onClick={go}>{trying === kind ? 'One moment…' : name}</button>
+  const bye = <button className="other" onClick={onLeave}>Use another account</button>
+  if (mine && trying === mine.kind) return <Cover title={`Hi ${user.name}.`}><p className="lead">Opening your wallet…</p></Cover>
+  if (mine) return <Cover title={`Hi ${user.name}.`}><p className="lead">Your wallet is {brief(mine.address)}.</p>
+    <p className="actions">{door(mine.kind, mine.kind === 'test' ? 'Open it' : 'Open Freighter', open)}{mine.kind === 'freighter' && door('new', 'Switch to the one in Freighter now', () => add('freighter'), ' plain')}</p><Oops>{oops}</Oops>{bye}</Cover>
+  return <Cover title={`Hi ${user.name}.`}><p className="lead">Pick a wallet for your account. You do this once.</p>
+    <p className="actions">{door('test', 'Make me one', () => add('test'))}{door('freighter', 'Use my Freighter', () => add('freighter'), ' plain')}</p><Oops>{oops}</Oops>{bye}</Cover>
+}
+
+/** Only for a Sip without Google sign-in, such as someone's own copy. */
+function Gate({ onWallet }) {
   const [trying, setTrying] = useState(''), [oops, setOops] = useState('')
   async function enter(kind) {
     setOops(''); setTrying(kind)
-    try { onWallet(await connect(kind)) } catch (e) { setOops(e.message); setTrying('') }
+    try { const wallet = await connect(kind); remember(kind); onWallet(wallet) } catch (e) { setOops(e.message); setTrying('') }
   }
   useEffect(() => { if (lastUsed()) enter(lastUsed()) }, [])
   const door = (kind, name, plain = '') => <button className={'pill' + plain} data-wallet={kind} disabled={!!trying} onClick={() => enter(kind)}>{trying === kind ? 'Connecting…' : name}</button>
-  return <section className="hero" id="gate">
-    <Canvas id="sky" aria-hidden="true" draw={c => sky(c, .62, drift)} />
-    <Logo />
-    <h1>Connect<br />your wallet.</h1>
-    <p className="lead">{!user ? 'It pays, and only it can take the money back.' : user.wallet ? `Hi ${user.name}. Last time you used ${user.wallet.kind === 'test' ? 'test wallet' : 'Freighter'} ${brief(user.wallet.address)}.` : `Hi ${user.name}. It pays, and only it can take the money back.`}</p>
-    {user?.wallet?.kind === 'test' && testAddress() !== user.wallet.address && <p className="lead">That test wallet is in another browser. Here you get a different one.</p>}
-    <p className="actions">{door('freighter', 'Freighter')}{door('test', 'Use a test wallet', ' plain')}</p>
-    <p className="oops" id="gateError" role="alert">{oops}</p>
-    {user && <button className="other" onClick={onLeave}>Use another account</button>}
-  </section>
+  return <Cover title="Connect your wallet."><p className="lead">It pays, and only it can take the money back.</p>
+    <p className="actions">{door('freighter', 'Freighter')}{door('test', 'Use a test wallet', ' plain')}</p><Oops>{oops}</Oops></Cover>
 }
 
 // ---------- Pages ----------

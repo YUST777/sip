@@ -1,4 +1,4 @@
-// The Google account, kept by functions/api on Cloudflare. Without it (plain `npm run dev`) the site goes straight to the wallet.
+// The Google account and its wallet, kept by functions/api on Cloudflare.
 const ask = async (method, path, body) => {
   const r = await fetch('/api/' + path, { method, headers: body && { 'content-type': 'application/json' }, body: body && JSON.stringify(body) })
   if (!/json/.test(r.headers.get('content-type'))) return {} // no accounts here
@@ -8,7 +8,10 @@ const ask = async (method, path, body) => {
 export const me = () => ask('GET', 'me')
 export const signIn = credential => ask('POST', 'login', { credential })
 export const signOut = () => ask('POST', 'logout', {})
-export const remember = change => ask('PUT', 'me', change)
+export const saveNames = names => ask('PUT', 'names', { names })
+/** Makes this the account's wallet. */
+export const register = wallet => ask('PUT', 'wallet', wallet)
+export const walletSecret = async () => (await ask('GET', 'wallet')).secret
 
 let google = null
 /** Google's own button. They don't allow drawing your own. */

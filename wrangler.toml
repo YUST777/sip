@@ -3,8 +3,9 @@ pages_build_output_dir = "dist"
 compatibility_date = "2026-12-01"
 
 [vars]
-GOOGLE_CLIENT_ID = "" # from Google Cloud, Auth Platform, Clients. Empty means no Google sign-in.
+GOOGLE_CLIENT_ID = "355851671252-700ckg12mbumbfd9jlpfec8hsvph72ig.apps.googleusercontent.com" # public. Empty means no Google sign-in.
 
-[[kv_namespaces]]
-binding = "ACCOUNTS"
-id = "a6c41e83b8c340328c0b54d4a15abf8e"
+[[d1_databases]]
+binding = "DB"
+database_name = "sip-accounts"
+database_id = "1124c6c9-774b-4aa7-b056-08fba2f20570"

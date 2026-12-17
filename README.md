@@ -36,7 +36,7 @@ Not yet:
 - **You trust the server's token count.** The contract stops it from going over your limit, not from counting wrong below it.
 - **The weather shop** (`server/shop.js`) is our own demo seller. Its weather is real, and it uses the public x402.org facilitator.
 - **The app in the page** on the site is a demo. It uses the app's real parts with made-up answers, and nothing is paid.
-- **Google sign-in** is written but switched off.
+- **Test wallets are kept for you.** You sign in with Google, and the account gets one wallet. If Sip makes it, we keep its secret, encrypted, so it opens on any computer. That is only OK for test money. With Freighter, you hold it yourself.
 - **Prices** in `src/prices.js` are drafts.
 - **The Windows app** is built and opened by GitHub Actions. Nobody has used it on a real Windows computer yet.
 
@@ -49,7 +49,7 @@ npm install
 npm run dev
 ```
 
-That opens on http://localhost:4180 and uses our contract on testnet. The dashboard can make a test wallet for you.
+That opens on http://localhost:4180 and uses our contract on testnet. The dashboard asks for Google first, then makes or connects your wallet. Accounts come from the live site. To run your own, put your Google Client ID and database in `wrangler.toml`, run `functions/accounts.sql` on it, and set `SIP_ACCOUNTS`. Google also needs `http://localhost:4180` in that Client ID's allowed origins.
 
 ### Your own server
 
