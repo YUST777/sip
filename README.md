@@ -94,7 +94,7 @@ desktop/     the desktop app
 docs/        the pictures on this page
 ```
 
-## Run it
+## How to run
 
 You need Node 24. The site and dashboard alone:
 
