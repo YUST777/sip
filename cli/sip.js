@@ -6,7 +6,8 @@ import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { parseArgs } from 'node:util'
 import { Keypair, TransactionBuilder } from '@stellar/stellar-sdk'
-import { CONTRACT, PASSPHRASE, balance, deposit, hashKey, keysOf, live, setKey, walletBalance, withdraw } from '../src/chain.js'
+import { SERVER } from '../src/api.js'
+import { CONTRACT, PASSPHRASE, balance, deposit, free, hashKey, history, keyInfo, keysOf, live, setKey, walletBalance, withdraw } from '../src/chain.js'
 import { OFFERED } from '../src/prices.js'
 
 const HELP = `Sip: pay for AI and x402 APIs with XLM, from a key with a hard limit. Stellar testnet only.
@@ -16,21 +17,20 @@ const HELP = `Sip: pay for AI and x402 APIs with XLM, from a key with a hard lim
   sip key new <name> --limit <xlm>  Make a key. The newest one is used by ask and pay
   sip key off <name>              Turn a key off
   sip keys                        Every key, its limit and what it used
-  sip ask <question> [--model m]  Ask an AI. Charged per token
+  sip ask <question> [--model m]  Ask an AI. Charged per token. --receipt waits for the charge on Stellar
   sip pay <url> [--max-xlm 1]     Call an API. If it asks for money with x402, Sip pays
-  sip withdraw <xlm|all>          Take money back
+  sip withdraw <xlm|all>          Take money back. Turn keys off first: it frees their money after about 7 minutes
   sip contract                    What happens in the contract right now
   sip models                      The AI models
 
   --json   Answer in JSON. Errors are JSON too, and the exit code is 1
 
-SIP_URL       The Sip server for ask and pay (${'http://127.0.0.1:4181'})
+SIP_URL       The Sip server for ask and pay (https://sipx.pages.dev)
 SIP_API_KEY   Use this key instead of the newest one
 SIP_CONTRACT  Use another contract
 SIP_HOME      Where the wallet file is (~/.config/sip)`
 
 const HOME = process.env.SIP_HOME ?? join(homedir(), '.config', 'sip'), FILE = join(HOME, 'wallet.json')
-const SERVER = (process.env.SIP_URL ?? 'http://127.0.0.1:4181').replace(/\/$/, '')
 const fail = message => { throw new Error(message) }
 const xlm = n => Number(n) / 1e7
 /** "1.5" to 15000000n. Never through a float. */
@@ -46,9 +46,10 @@ function open() {
   const data = load() ?? fail('No wallet yet. Run: sip wallet'), pair = Keypair.fromSecret(data.secret)
   return { data, address: pair.publicKey(), async sign(text) { const tx = TransactionBuilder.fromXDR(text, PASSPHRASE); tx.sign(pair); return tx.toXDR() } }
 }
+const keyNow = () => process.env.SIP_API_KEY ?? load()?.keys.at(-1)?.key ?? fail('No key yet. Run: sip key new <name> --limit 1')
 async function call(path, body) {
-  const key = process.env.SIP_API_KEY ?? load()?.keys.at(-1)?.key ?? fail('No key yet. Run: sip key new <name> --limit 1')
-  const r = await fetch(SERVER + path, { method: 'POST', headers: { authorization: 'Bearer ' + key, 'content-type': 'application/json' }, body: JSON.stringify(body) }).catch(() => fail(`No Sip server at ${SERVER}. Start one, or set SIP_URL.`))
+  const key = keyNow()
+  const r = await fetch(SERVER + path, { method: body ? 'POST' : 'GET', headers: { authorization: 'Bearer ' + key, 'content-type': 'application/json' }, body: body && JSON.stringify(body) }).catch(() => fail(`No Sip server at ${SERVER}. Is SIP_URL right?`))
   const data = await r.json()
   return r.ok ? data : fail(data.error.message)
 }
@@ -66,8 +67,8 @@ const COMMANDS = {
   },
   async deposit([amount]) { const w = open(), { hash } = await deposit(w, stroops(amount)); return [`${amount} XLM is in. ${hash}`, { deposited_xlm: Number(amount), tx: hash }] },
   async withdraw([amount]) {
-    const w = open(), n = amount === 'all' ? await balance(w.address) : stroops(amount)
-    if (!n) fail('There is no money in Sip.')
+    const w = open(), n = amount === 'all' ? await free(w.address) : stroops(amount)
+    if (!n) fail(await balance(w.address) ? 'All of it is promised to your keys. Turn one off, and about 7 minutes later you can take it out.' : 'There is no money in Sip.')
     const { hash } = await withdraw(w, n); return [`Took back ${xlm(n)} XLM. ${hash}`, { withdrawn_xlm: xlm(n), tx: hash }]
   },
   async key([what, name], { limit }) {
@@ -85,15 +86,23 @@ const COMMANDS = {
     const list = (await keysOf(w.address)).map(k => ({ name: names[k.id] ?? k.id.slice(0, 8), limit_xlm: xlm(k.limit), used_xlm: xlm(k.spent), on: k.limit > 0n }))
     return [list.map(k => `${k.name}: ${k.on ? `used ${k.used_xlm} of ${k.limit_xlm} XLM` : `off, used ${k.used_xlm} XLM`}`).join('\n') || 'No keys yet.', list]
   },
-  async ask(words, { model = OFFERED[0].name }) {
+  async ask(words, { model = OFFERED[0].name, receipt }) {
     if (!words.length) fail('Ask something: sip ask "What is Soroban?"')
-    const r = await call('/v1/chat/completions', { model, messages: [{ role: 'user', content: words.join(' ') }] }), answer = r.choices[0].message.content
-    return [answer, { answer, model, usage: r.usage }]
+    const r = await call('/v1/chat/completions', { model, messages: [{ role: 'user', content: words.join(' ') }] }), answer = r.choices[0].message.content ?? ''
+    const tokens = { read: r.usage.prompt_tokens, written: r.usage.completion_tokens }, data = { answer, model, tokens }
+    if (!receipt) return [answer, data]
+    const id = await hashKey(keyNow()), { used } = await call('/v1/balance')
+    for (let i = 0; i < 45; i++) {
+      const info = await keyInfo(id), paid = xlm(info.spent) >= used && (await history(info.owner)).find(e => e.what === 'charged' && e.key === Buffer.from(id).toString('hex'))
+      if (paid) return [`${answer}\n\nPaid ${xlm(paid.amount)} XLM for ${paid.read} tokens read and ${paid.written} written.\nhttps://stellar.expert/explorer/testnet/tx/${paid.hash}`, { ...data, paid_xlm: xlm(paid.amount), tx: paid.hash }]
+      await new Promise(r => setTimeout(r, 2000))
+    }
+    return [answer + '\n\nThe charge isn’t on Stellar yet. See it later with: sip contract', data]
   },
   async pay([url], { 'max-xlm': most = '1' }) { const r = await call('/v1/pay', { url: url ?? fail('Give the address of an API.'), max_xlm: xlm(stroops(most)) }); return [`${r.paid_xlm ? `Paid ${r.paid_xlm} XLM. ${r.receipt ?? ''}` : r.note ?? 'Nothing was paid.'}\n${r.body}`, r] },
   async contract() {
-    const { held, events } = await live(), list = events.slice(0, 10).map(e => ({ what: e.what, xlm: xlm(e.amount ?? e.limit), at: e.at, tx: e.hash }))
-    return [`${CONTRACT}\nHolds ${xlm(held)} XLM\n${list.map(e => `${e.at.toISOString()}  ${e.what}  ${e.xlm} XLM  ${e.tx}`).join('\n') || 'Nothing happened in the last two days.'}`, { contract: CONTRACT, holds_xlm: xlm(held), last: list }]
+    const { held, events } = await live(), list = events.slice(0, 10).map(e => ({ what: e.what, xlm: xlm(e.amount ?? e.limit), ...(e.read && { read: Number(e.read), written: Number(e.written) }), at: e.at, tx: e.hash }))
+    return [`${CONTRACT}\nHolds ${xlm(held)} XLM\n${list.map(e => `${e.at.toISOString()}  ${e.what}  ${e.xlm} XLM  ${e.read ? `${e.read} + ${e.written} tokens  ` : ''}${e.tx}`).join('\n') || 'Nothing happened in the last two days.'}`, { contract: CONTRACT, holds_xlm: xlm(held), last: list }]
   },
   async models() { return [OFFERED.map(m => `${m.name}  $${m.input} in, $${m.output} out, per million tokens`).join('\n'), OFFERED.map(m => ({ model: m.name, input_usd: m.input, output_usd: m.output }))] },
 }
@@ -101,7 +110,7 @@ const COMMANDS = {
 if (import.meta.main ?? process.argv[1]?.endsWith('sip')) {
   const json = process.argv.includes('--json')
   try {
-    const { values, positionals: [name, ...rest] } = parseArgs({ allowPositionals: true, options: { json: { type: 'boolean' }, help: { type: 'boolean', short: 'h' }, limit: { type: 'string' }, model: { type: 'string' }, 'max-xlm': { type: 'string' } } })
+    const { values, positionals: [name, ...rest] } = parseArgs({ allowPositionals: true, options: { json: { type: 'boolean' }, receipt: { type: 'boolean' }, help: { type: 'boolean', short: 'h' }, limit: { type: 'string' }, model: { type: 'string' }, 'max-xlm': { type: 'string' } } })
     if (!name || values.help) console.log(HELP)
     else {
       const [text, data] = await (Object.hasOwn(COMMANDS, name) ? COMMANDS[name] : fail(`There is no "${name}". Run: sip --help`))(rest, values)

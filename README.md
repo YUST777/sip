@@ -2,11 +2,20 @@
 
 **Pay for AI per token, with XLM on Stellar.** Put some in, get a key with a hard limit, use it in your coding agent. Take back what's left.
 
-[Open Sip](https://sipx.pages.dev) · [Download for Linux](https://github.com/YUST777/sip/releases/latest/download/sip-linux.AppImage) · [Download for Windows](https://github.com/YUST777/sip/releases/latest/download/sip-windows.exe) · [Contract](https://stellar.expert/explorer/testnet/contract/CAUEKHQKW6JCQZNHZ2A3ZSLS73ZKEEJLAUBVOC76I66OECTQBXD5HGGX)
+[Open Sip](https://sipx.pages.dev) · [Download for Linux](https://github.com/YUST777/sip/releases/latest/download/sip-linux.AppImage) · [Download for Windows](https://github.com/YUST777/sip/releases/latest/download/sip-windows.exe) · [Contract](https://stellar.expert/explorer/testnet/contract/CDXQHUETRFZOBWRXBBSKKHWIY2J3MFD45FLIMJVNMZ4IUKIRVXJ6E656)
 
 Made for the Stellar Hacks: Full Orbit hackathon. It runs on testnet, so all money here is test money.
 
-**Try all of it on your computer,** with no account and no AI key: `npm install && npm run demo`
+**Try it from a terminal,** with no account and real AI answers:
+
+```bash
+npx github:YUST777/sip wallet
+npx github:YUST777/sip deposit 10
+npx github:YUST777/sip key new me --limit 2
+npx github:YUST777/sip ask "What is Soroban?" --receipt
+```
+
+The last one prints the answer, its tokens, and the Stellar transaction that paid for it. Or run all of Sip on your own computer: `npm install && npm run demo`
 
 ---
 
@@ -22,7 +31,7 @@ Made for the Stellar Hacks: Full Orbit hackathon. It runs on testnet, so all mon
 | ![The desktop app asking to continue with Google](docs/screenshots/app-signin.webp)<br>**The desktop app.** Sign in with Google here too. | ![Browser page with a code to compare and a spending limit](docs/screenshots/approve.webp)<br>**Say yes once.** Same code in the app and the browser. You pick the limit. |
 | ![The app asks before changing weather.js and shows the change](docs/screenshots/app-edit.webp)<br>**It asks first.** You see the change before it touches your file. | ![The finished edit with its cost under the answer](docs/screenshots/app-edited.webp)<br>**Then it works.** The time and the cost are under every answer. |
 | ![A blue card asks to pay an API, up to 0.12 USDC](docs/screenshots/app-pay.webp)<br>**It asks before it pays.** An API wants money? You decide. | ![The API was paid 0.01 USDC and answered with the weather in Cairo](docs/screenshots/app-paid.webp)<br>**Paid.** One real x402 payment on Stellar testnet, and the weather is in the chat. |
-| ![A chat in Arabic, written from right to left](docs/screenshots/app-arabic.webp)<br>**Any language.** Arabic, Hebrew and others read from right to left. | ![Payments page with the Sip balance, the wallet and the history](docs/screenshots/payments.webp)<br>**Take it back.** Withdraw what you didn't use, whenever you want. |
+| ![A chat in Arabic, written from right to left](docs/screenshots/app-arabic.webp)<br>**Any language.** Arabic, Hebrew and others read from right to left. | ![Payments page with the Sip balance, the wallet and the history](docs/screenshots/payments.webp)<br>**Take it back.** Withdraw what you didn't use, a few minutes after you turn your keys off. |
 
 ![Sip on a phone: the website, the balance and the keys](docs/screenshots/phones.webp)
 
@@ -48,15 +57,15 @@ Made for the Stellar Hacks: Full Orbit hackathon. It runs on testnet, so all mon
 
 - **No monthly plan.** A question costs a fraction of a cent, so you pay a fraction of a cent.
 - **A limit that holds.** It lives in the contract, not in a setting. An agent that goes wild stops at the limit.
-- **Your wallet holds the way out.** Only it can withdraw. The server can only charge a key, and never past its limit. Bring Varial (it was called Freighter) to hold that wallet yourself: for test wallets made with Google sign-in, Sip keeps a copy.
+- **Your wallet holds the way out.** Only it can withdraw. The server can only charge a key, and never past its limit. Nobody can skip the bill either: money promised to a key stays until about 7 minutes after the key is off. Bring Varial (it was called Freighter) to hold that wallet yourself: for test wallets made with Google sign-in, Sip keeps a copy.
 - **Agents can buy things.** Sip pays APIs that ask for money with [x402](https://www.x402.org), and it asks you first.
 
 ## How it works
 
 1. `deposit` puts your XLM in the contract. Only your wallet can withdraw it.
 2. `set_key` makes a key with a limit. The chain only sees the key's SHA-256 hash.
-3. You send requests with the key. The Sip server counts the tokens and calls `charge`, and the contract refuses anything above the limit.
-4. Turn the key off and `withdraw` the rest.
+3. You send requests with the key. The Sip server counts the tokens and calls `charge` after each answer, and the contract refuses anything above the limit. The token counts are in the event, so everyone can check the price.
+4. Turn the key off. After 84 ledgers, about 7 minutes, its last charges are in and you `withdraw` the rest.
 
 ### Use it in
 
@@ -65,7 +74,7 @@ Made for the Stellar Hacks: Full Orbit hackathon. It runs on testnet, so all mon
 | **The Sip app** | Sign in with Google and open a folder |
 | **OpenCode** | Copy `opencode.json` from the dashboard's Setup page |
 | **Claude Code** | Add Sip as an MCP server with one command from the Setup page |
-| **Anything OpenAI-style** | Your server's `/v1` address and a Sip key |
+| **Anything OpenAI-style** | `https://sipx.pages.dev/v1` and a Sip key |
 
 ### From a terminal
 
@@ -77,19 +86,18 @@ npx github:YUST777/sip --help
 
 ### Agents that pay
 
-As an MCP server, Sip gives agents a tool called `sip_pay_api`. It swaps XLM for USDC on Stellar's exchange, pays the API with x402, and charges your key in XLM. In the screenshots above it bought the weather in Cairo for 0.01 USDC.
+As an MCP server, Sip gives agents a tool called `sip_pay_api`. It swaps XLM for USDC on Stellar's exchange, pays the API with x402, and charges your key in XLM. Try it on our demo API, real weather for 0.01 USDC: `sip pay "https://sipx.pages.dev/weather?city=Cairo"`.
 
 ## On Stellar (testnet)
 
 | | |
 |---|---|
-| Contract | [`CAUEKHQKW6JCQZNHZ2A3ZSLS73ZKEEJLAUBVOC76I66OECTQBXD5HGGX`](https://stellar.expert/explorer/testnet/contract/CAUEKHQKW6JCQZNHZ2A3ZSLS73ZKEEJLAUBVOC76I66OECTQBXD5HGGX) |
-| A charge for AI | [`4a7d48aa…79bc6`](https://stellar.expert/explorer/testnet/tx/4a7d48aab6e4dfbcbfbb4ce79cb403abbea37dbcb832897c9b768da8c0979bc6) |
-| An x402 purchase: Sip pays the API 0.01 USDC | [`1902d8f7…1ea37`](https://stellar.expert/explorer/testnet/tx/1902d8f7aad611915ce1db0345a86af37fc7506b2dca8faffe6ecf8a2071ea37) |
-| The charge for that purchase, in XLM | [`977d0f7b…26568`](https://stellar.expert/explorer/testnet/tx/977d0f7b3ca42d9527cf1bf74c3a227c11f3c7435e62abb0b1c1a39202126568) |
-| An older charge with an x402 purchase in it | [`94060f10…e679d`](https://stellar.expert/explorer/testnet/tx/94060f10887e62b7b2801e8177d66dd41416a44037fd6ff072442d0a176e679d) |
+| Contract | [`CDXQHUETRFZOBWRXBBSKKHWIY2J3MFD45FLIMJVNMZ4IUKIRVXJ6E656`](https://stellar.expert/explorer/testnet/contract/CDXQHUETRFZOBWRXBBSKKHWIY2J3MFD45FLIMJVNMZ4IUKIRVXJ6E656) |
+| A charge for AI | [`8a34ab4d…8d8a1`](https://stellar.expert/explorer/testnet/tx/8a34ab4dfebc25b85d95c6be4121a294a6c0d57b4743afc10b083f96cf08d8a1) |
+| An x402 purchase: Sip pays the API 0.01 USDC | [`1e893ec1…c2fda`](https://stellar.expert/explorer/testnet/tx/1e893ec1a249c20fad44a4be55947c044f5db6293ebfd8ab6d0a0a746bbc2fda) |
+| The charge for that purchase, in XLM | [`b9b6f588…e9c2b`](https://stellar.expert/explorer/testnet/tx/b9b6f588344fc30ff2f4f372087ec111b4ef7ec53d200d3cd62d70fca74e9c2b) |
 
-The [proof page](https://sipx.pages.dev/proof) checks these in your browser. The contract on testnet is the code in this repo: GitHub builds it from source on every change and compares it. `contract/sip.wasm` and the deployed contract both have the SHA-256 `bd916d056d7eea42853719957251f3e9d4c1af2666fbdee29747aebfe3a632a9`.
+The [proof page](https://sipx.pages.dev/proof) checks these in your browser. The contract on testnet is the code in this repo: GitHub builds it from source on every change and compares it. `contract/sip.wasm` and the deployed contract both have the SHA-256 `e98a769109b254e414b709cc6ca02ce94defdc766b8c6f9c748742a7ce23aba7`.
 
 ## What is real, and what isn't yet
 
@@ -98,32 +106,32 @@ Real: the contract, the deposits, charges and withdrawals, the AI answers, the x
 Not yet:
 
 - **Test money only.** Nothing runs on mainnet.
-- **The AI server isn't public.** Our AI provider doesn't allow reselling without its approval, and we don't have that yet. The site works for wallets and keys. AI answers need a server on your own computer.
+- **The AI is free for us, so it has a daily cap.** The public server uses open models on Cloudflare Workers AI. When the day's share is used up, it says so and starts again at 00:00 UTC. Before charging real money, we need to clear with Cloudflare that this is allowed.
 - **`npm run demo` uses a practice AI** that always says the same thing. Set `AI_URL` and `AI_KEY` for real answers. Everything else in the demo is real.
-- **You trust the server's token count.** The contract stops it from going over your limit, not from counting wrong below it.
-- **The last minute can go unpaid.** Charges reach Stellar about once a minute. Turning off a key or withdrawing before that skips the charge, and Sip loses it. The contract needs a short wait on both before real money.
-- **The weather shop** (`server/shop.js`) is our own demo seller. Its weather is real, and it uses the public x402.org facilitator.
+- **You trust the server's token count.** The contract stops it from going over your limit, not from counting wrong below it. The counts are public in every charge, so a wrong one can be seen.
+- **The weather API** (`server/weather.js`) is our own demo seller. Its weather is real, and it uses the public x402.org facilitator.
 - **The app in the page** on the site is a demo. It uses the app's real parts with made-up answers, and nothing is paid.
 - **Test wallets are kept for you.** You sign in with Google, and the account gets one wallet. If Sip makes it, we keep its secret, encrypted, so it opens on any computer. That is only OK for test money. With Varial, you hold it yourself.
-- **Prices** in `src/prices.js` are drafts.
+- **Sip earns nothing yet.** Prices are what Cloudflare lists, with nothing added.
+- **Screenshots** here are from an earlier version, so some model names are different.
 - **The Windows app** is built and opened by GitHub Actions. Nobody has used it on a real Windows computer yet.
 
 ## Built with
 
 - [Soroban](https://developers.stellar.org/docs/build/smart-contracts/overview): the contract, in Rust.
 - [x402](https://www.x402.org) and [MCP](https://modelcontextprotocol.io): how agents pay and what they can call.
-- [React](https://react.dev), [TanStack](https://tanstack.com) and [Vite](https://vite.dev): the site and the dashboard, on Cloudflare Pages.
+- [React](https://react.dev), [TanStack](https://tanstack.com) and [Vite](https://vite.dev): the site and the dashboard, on Cloudflare Pages. The server runs there too, on Workers AI and D1.
 - [Electron](https://www.electronjs.org), [OpenCode](https://opencode.ai) and Vercel's [AI SDK](https://ai-sdk.dev): the desktop app.
 
 ## Project layout
 
 ```
 contract/    the Soroban contract
-server/      pay per token, the MCP server, x402 payments
+server/      pay per token, the MCP server, x402 payments, the demo weather API
 src/         the site and the dashboard
 cli/         the command line
 public/docs/ the docs, also on sipx.pages.dev/docs
-functions/   Google accounts, on Cloudflare
+functions/   what runs on Cloudflare: accounts, the server, the weather API
 desktop/     the desktop app
 docs/        the pictures on this page
 ```
@@ -148,7 +156,7 @@ In a few minutes this makes new testnet wallets, deploys its own copy of the con
 npm run dev
 ```
 
-That opens on http://localhost:4180 and uses our contract on testnet. The dashboard asks for Google first, then makes or connects your wallet. Accounts come from the live site. To run your own, put your Google Client ID and database in `wrangler.toml`, run `functions/accounts.sql` on it, and set `SIP_ACCOUNTS`. Google also needs `http://localhost:4180` in that Client ID's allowed origins.
+That opens on http://localhost:4180 and uses our contract and server on testnet. The dashboard asks for Google first, then makes or connects your wallet. Accounts come from the live site. To run your own, put your Google Client ID and database in `wrangler.toml`, run `functions/accounts.sql` on it, and set `SIP_ACCOUNTS`. Google also needs `http://localhost:4180` in that Client ID's allowed origins.
 
 ### Your own server
 
@@ -159,10 +167,10 @@ stellar keys generate sip-server --network testnet --fund
 ```
 
 ```bash
-stellar contract deploy --wasm contract/sip.wasm --source sip-server --network testnet -- --token CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC --server sip-server
+stellar contract deploy --wasm contract/sip.wasm --source sip-server --network testnet -- --token CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC --server sip-server --grace 84
 ```
 
-Copy `.env.example` to `.env` and fill in the new address, the server's secret and an AI key. Give the site the same address in `VITE_SIP_CONTRACT`. The server and the site each run in their own terminal:
+Copy `.env.example` to `.env` and fill in the new address, the server's secret and an AI key. Put your provider's models in the `OWN` list in `src/prices.js`. Give the site the same in `VITE_SIP_CONTRACT`, `VITE_SIP_API` and `VITE_SIP_OWN_AI`. The server and the site each run in their own terminal:
 
 ```bash
 node --env-file=.env server/index.js
@@ -170,7 +178,7 @@ node --env-file=.env server/index.js
 
 ### The desktop app
 
-It needs [OpenCode](https://opencode.ai) and a running server. It keeps its own OpenCode settings and doesn't touch yours. **Continue with Google** opens the site in your browser. The app makes its own key, and the site only gets the key's hash for you to approve. You can also paste a key.
+It needs [OpenCode](https://opencode.ai). It keeps its own OpenCode settings and doesn't touch yours. **Continue with Google** opens the site in your browser. The app makes its own key, and the site only gets the key's hash for you to approve. You can also paste a key.
 
 ```bash
 npm run desktop
@@ -188,7 +196,7 @@ npm test
 cd contract && cargo test
 ```
 
-With the server running, `npm run try` does everything once for real on testnet: deposit, key, AI answer, limit, withdrawal. `npm run try:x402` also buys from the weather shop (`npm run shop`).
+`npm run try` does everything once for real with the public server on testnet: deposit, key, AI answer, limit, withdrawal. It takes about 8 minutes, because it waits for the money to come free. `SIP_URL` picks another server.
 
 ## License
 

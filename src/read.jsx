@@ -29,9 +29,9 @@ async function tests() {
 const SERVER = 'GBDZNAR4YOBO4HNDIV35NH42CWLDV4FA5WJDO6MHFYLN3CJHKZKXP2GD', SHOP = 'GBZKJLOLTOSKD2T2VFPNTBXPA7ZYBBLQS3EE464WJRPZSXCMC5PIFWLL'
 const CHECKS = [
   ['The contract on Stellar is the code on GitHub', sameCode, EXPERT + 'contract/' + CONTRACT],
-  ['A key paid for AI', () => moved('4a7d48aab6e4dfbcbfbb4ce79cb403abbea37dbcb832897c9b768da8c0979bc6', '0.0044007', 'XLM', CONTRACT, SERVER), EXPERT + 'tx/4a7d48aab6e4dfbcbfbb4ce79cb403abbea37dbcb832897c9b768da8c0979bc6'],
-  ['Sip bought weather data for an agent with x402', () => moved('1902d8f7aad611915ce1db0345a86af37fc7506b2dca8faffe6ecf8a2071ea37', '0.0100000', 'USDC', SERVER, SHOP), EXPERT + 'tx/1902d8f7aad611915ce1db0345a86af37fc7506b2dca8faffe6ecf8a2071ea37'],
-  ['The agent’s key paid Sip back in XLM', () => moved('977d0f7b3ca42d9527cf1bf74c3a227c11f3c7435e62abb0b1c1a39202126568', '0.0925542', 'XLM', CONTRACT, SERVER), EXPERT + 'tx/977d0f7b3ca42d9527cf1bf74c3a227c11f3c7435e62abb0b1c1a39202126568'],
+  ['A key paid for AI', () => moved('8a34ab4dfebc25b85d95c6be4121a294a6c0d57b4743afc10b083f96cf08d8a1', '0.0004563', 'XLM', CONTRACT, SERVER), EXPERT + 'tx/8a34ab4dfebc25b85d95c6be4121a294a6c0d57b4743afc10b083f96cf08d8a1'],
+  ['Sip bought weather data for an agent with x402', () => moved('1e893ec1a249c20fad44a4be55947c044f5db6293ebfd8ab6d0a0a746bbc2fda', '0.0100000', 'USDC', SERVER, SHOP), EXPERT + 'tx/1e893ec1a249c20fad44a4be55947c044f5db6293ebfd8ab6d0a0a746bbc2fda'],
+  ['The agent’s key paid Sip back in XLM', () => moved('b9b6f588344fc30ff2f4f372087ec111b4ef7ec53d200d3cd62d70fca74e9c2b', '0.0843103', 'XLM', CONTRACT, SERVER), EXPERT + 'tx/b9b6f588344fc30ff2f4f372087ec111b4ef7ec53d200d3cd62d70fca74e9c2b'],
   ['GitHub ran all of Sip on testnet', tests, REPO + '/actions/workflows/test.yml'],
 ]
 function Check({ title, run, href }) {
@@ -44,7 +44,7 @@ function Check({ title, run, href }) {
 export const Proof = () => <><Top /><main className="read proof">
   <h1>Proof</h1><p className="lead">Your browser checks each line now, with Stellar and GitHub. Not with us.</p>
   <ol>{CHECKS.map(([title, run, href]) => <Check key={title} title={title} run={run} href={href} />)}</ol>
-  <h2>Run it yourself</h2><p>One command makes new test wallets, its own contract and real testnet payments. No account, no AI key. The answers in it come from a practice AI.</p>
+  <h2>Run it yourself</h2><p>One command makes new test wallets, its own contract and real testnet payments. No account, no AI key. The answers in it come from a practice AI. For a real one, use the command line in the docs.</p>
   <p className="under"><Copy className="pill" text="git clone https://github.com/YUST777/sip && cd sip && npm install && npm run demo">Copy the command</Copy><Link className="pill plain" to="/docs">Read the docs</Link></p>
   <h2>What this doesn’t prove</h2>
   <ul><li>That our server counts tokens right. The contract only stops it at your key’s limit.</li><li>Anything about real money. All of this is on the test network.</li><li>That other people use Sip. These transactions are from our own tests.</li></ul>

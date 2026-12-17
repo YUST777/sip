@@ -2,13 +2,13 @@
 import { Account, Contract, TransactionBuilder, nativeToScVal, rpc, scValToNative } from '@stellar/stellar-sdk'
 
 // Your own contract: SIP_CONTRACT for the server, VITE_SIP_CONTRACT for the site.
-export const CONTRACT = globalThis.process?.env.SIP_CONTRACT || import.meta.env?.VITE_SIP_CONTRACT || 'CAUEKHQKW6JCQZNHZ2A3ZSLS73ZKEEJLAUBVOC76I66OECTQBXD5HGGX'
+export const CONTRACT = globalThis.process?.env?.SIP_CONTRACT || import.meta.env?.VITE_SIP_CONTRACT || 'CDXQHUETRFZOBWRXBBSKKHWIY2J3MFD45FLIMJVNMZ4IUKIRVXJ6E656'
 export const PASSPHRASE = 'Test SDF Network ; September 2015'
 const server = new rpc.Server('https://soroban-testnet.stellar.org')
 export const XLM = 'CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC'
 const NOBODY = 'GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAWHF' // reading needs a sender, but no real one
 
-const MESSAGES = { 1: 'Bad amount.', 2: 'Not enough money in Sip.', 3: 'That key belongs to someone else.', 4: 'No such key.', 5: 'Over the key’s limit.', 6: 'You can have 20 keys. Turn an old one back on instead.', 10: 'You don’t have enough XLM for that.' }
+const MESSAGES = { 1: 'Bad amount.', 2: 'Not enough money in Sip.', 3: 'That key belongs to someone else.', 4: 'No such key.', 5: 'Over the key’s limit.', 6: 'You can have 20 keys. Turn an old one back on instead.', 7: 'That money is promised to your keys. Turn a key off, wait about seven minutes for its last charges, then take it out.', 10: 'You don’t have enough XLM for that.' }
 function explain(error) {
   const code = /Error\(Contract, #(\d+)\)/.exec(error)?.[1]
   return Object.assign(new Error(MESSAGES[code] ?? 'Stellar refused that.'), { code: Number(code) || null, detail: error })
@@ -51,11 +51,14 @@ export const hashKey = async key => new Uint8Array(await crypto.subtle.digest('S
 /** What is in the wallet itself, outside Sip. */
 export const walletBalance = owner => readFrom(XLM, 'balance', addr(owner)).catch(e => { if (e.detail) return 0n; throw e }) // a new address has no account yet
 export const balance = owner => read('balance', addr(owner))
+/** What can be taken out now. The rest is promised to keys that are on. */
+export const free = owner => read('free', addr(owner))
 export const keyInfo = hash => read('key', bytes(hash)) // { owner, limit, spent }, or nothing
 export const deposit = (w, amount) => write(w, 'deposit', addr(w.address), i128(amount))
 export const withdraw = (w, amount) => write(w, 'withdraw', addr(w.address), i128(amount))
 export const setKey = (w, hash, limit) => write(w, 'set_key', addr(w.address), bytes(hash), i128(limit))
-export const charge = (w, hash, total) => write(w, 'charge', bytes(hash), i128(total))
+/** The server takes everything a key spent so far. `read` and `written` are the tokens in the new part, for everyone to see. */
+export const charge = (w, hash, total, read = 0, written = 0) => write(w, 'charge', bytes(hash), i128(BigInt(total)), nativeToScVal(BigInt(read), { type: 'u64' }), nativeToScVal(BigInt(written), { type: 'u64' }))
 
 const hex = bytes => Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('')
 /** Every key of a person, newest first: { id, hash, limit, spent }. */

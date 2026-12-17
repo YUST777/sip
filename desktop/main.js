@@ -26,7 +26,7 @@ let starting = null
 const start = () => starting ??= engine.start(readKey()).finally(() => { starting = null })
 
 async function balance(key) {
-  const r = await fetch(API + '/balance', { headers: { authorization: 'Bearer ' + key } }).catch(() => { throw new Error(app.isPackaged ? 'Can’t reach a Sip server on this computer. Ours isn’t public yet. How to run your own: github.com/YUST777/sip' : 'The Sip server isn’t running. Start it with: npm run server') })
+  const r = await fetch(API + '/balance', { headers: { authorization: 'Bearer ' + key } }).catch(() => { throw new Error('Can’t reach the Sip server. Check your internet and try again.') })
   const data = await r.json(); if (!r.ok) throw Object.assign(new Error(data.error.message), { status: r.status })
   return data
 }

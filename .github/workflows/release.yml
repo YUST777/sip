@@ -50,7 +50,7 @@ jobs:
           NOTES: |
             The Sip desktop app, an early version. Test money only.
 
-            **Before you download:** the app needs [OpenCode](https://opencode.ai) installed and a Sip server running on your computer. Our own server isn't public yet, see the README to run one.
+            **Before you download:** the app needs [OpenCode](https://opencode.ai) installed.
 
             - **Linux:** `chmod +x sip-linux.AppImage`, then open it.
             - **Windows:** run `sip-windows.exe`. Windows will say the publisher is unknown, because the app isn't signed.

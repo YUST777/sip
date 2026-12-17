@@ -4,20 +4,20 @@
 
 - Only your wallet can take money out.
 - A key can't spend more than its limit, even if the agent or our server goes wrong.
+- If our server disappears, you turn your keys off and take everything out about 7 minutes later.
+- What you used gets paid. Money promised to a key can't leave before its last charges are in.
 
 ## What you still trust us with
 
-- **Counting tokens.** The contract can't see how many tokens an answer used. Below your limit, you trust the server's count.
+- **Counting tokens.** The contract can't see how many tokens an answer used. Below your limit, you trust the server's count. Every charge has its counts on Stellar, so you can compare them with your answers.
 - **Test wallets made with Google sign-in.** Sip keeps their secret, encrypted, so the wallet opens on any computer. We could open it. That is only OK for test money. With Varial, only you hold it.
 
 ## What isn't ready
 
 - Nothing runs on Stellar's main network.
-- Our AI server isn't public. Our AI provider doesn't allow reselling without its approval, and we don't have that yet.
-- Prices are drafts.
-- If the server stops in the seconds between paying an API and writing it down, Sip pays for that one itself.
-- Charges reach Stellar about once a minute. Someone who turns off a key or withdraws before that doesn't pay for that last minute. Before real money, the contract needs a short wait on both.
-- If an AI doesn't say how many tokens it used, nothing is charged.
+- The AI is Cloudflare Workers AI, within its free daily share. Before charging real money, we need to clear with Cloudflare that this is allowed.
+- Sip adds nothing to the price yet, so it earns nothing.
+- If an AI doesn't say how many tokens it used, the server guesses from the length of the text.
 - The Windows app was only opened by GitHub's computers, not by a person.
 
 ## What agents can't reach

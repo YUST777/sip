@@ -6,3 +6,4 @@ dist-desktop
 .wrangler
 release
 usage.db*
+sip.db*

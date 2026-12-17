@@ -2,7 +2,7 @@ import { memo, useContext, useEffect, useLayoutEffect, useReducer, useRef, useSt
 import { createRoot } from 'react-dom/client'
 import { Chat as Talk, useChat } from '@ai-sdk/react'
 import { Streamdown, defaultRehypePlugins } from 'streamdown'
-import { OFFERED, both } from '../src/prices.js'
+import { CODER, OFFERED, both } from '../src/prices.js'
 import { Icon, Side, useSide } from '../src/side.jsx'
 import { sky } from '../src/sky.js'
 import { Canvas, Copy, drift } from '../src/ui.jsx'
@@ -165,11 +165,11 @@ const Message = memo(function Message({ message: { role, parts, metadata }, fold
 })
 
 function Composer({ busy, send, stop }) {
-  const [text, setText] = useState(''), [sending, setSending] = useState(false), [model, setModel] = useKept('sip.model', OFFERED[0].name), [mode, setMode] = useKept('sip.mode', 'ask')
+  const [text, setText] = useState(''), [sending, setSending] = useState(false), [model, setModel] = useKept('sip.model', CODER.name), [mode, setMode] = useKept('sip.mode', 'ask')
   async function go(e) {
     e?.preventDefault(); if (busy || sending || !text.trim()) return
     const was = text; setText(''); setSending(true)
-    if (!await send([was.trim(), OFFERED.some(m => m.name === model) ? model : OFFERED[0].name, mode])) setText(was)
+    if (!await send([was.trim(), OFFERED.some(m => m.name === model) ? model : CODER.name, mode])) setText(was)
     setSending(false)
   }
   function key(e) {

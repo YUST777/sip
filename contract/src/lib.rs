@@ -17,6 +17,8 @@ pub enum Error {
     NoKey = 4,
     OverLimit = 5,
     TooManyKeys = 6,
+    /// That money is promised to keys. Turn one off, or wait until its last charges are in.
+    Promised = 7,
 }
 
 #[contracttype]
@@ -26,12 +28,23 @@ pub struct ApiKey {
     /// The most this key can ever spend. 0 turns it off.
     pub limit: i128,
     pub spent: i128,
+    /// After a limit goes down, use from before can still be charged up to the old one, until this ledger.
+    pub old_limit: i128,
+    pub until: u32,
+}
+
+impl ApiKey {
+    /// The most that can be charged right now.
+    fn ceiling(&self, env: &Env) -> i128 {
+        if env.ledger().sequence() <= self.until { self.limit.max(self.old_limit) } else { self.limit }
+    }
 }
 
 #[contracttype]
 pub enum Slot {
     Token,
     Server,
+    Grace,
     Balance(Address),
     Key(BytesN<32>),
     Keys(Address),
@@ -67,6 +80,9 @@ pub struct Charged {
     #[topic]
     pub key: BytesN<32>,
     pub amount: i128,
+    /// The tokens this paid for: read by the AI and written by it. 0 when it paid for something else.
+    pub read: u64,
+    pub written: u64,
 }
 
 #[contract]
@@ -75,9 +91,11 @@ pub struct Sip;
 #[contractimpl]
 impl Sip {
     /// `token` is the one asset held here. `server` is the only address that can charge, and it gets the money.
-    pub fn __constructor(env: Env, token: Address, server: Address) {
+    /// `grace` is how many ledgers the server has to charge what a key used before its limit went down.
+    pub fn __constructor(env: Env, token: Address, server: Address, grace: u32) {
         env.storage().instance().set(&Slot::Token, &token);
         env.storage().instance().set(&Slot::Server, &server);
+        env.storage().instance().set(&Slot::Grace, &grace);
     }
 
     pub fn deposit(env: Env, owner: Address, amount: i128) -> Result<(), Error> {
@@ -91,7 +109,8 @@ impl Sip {
         Ok(())
     }
 
-    /// Works at any time. Neither the server nor a key can stop it.
+    /// Takes out what isn't promised to a key. The server can't stop it: turning a key off always frees its money
+    /// after the grace time.
     pub fn withdraw(env: Env, owner: Address, amount: i128) -> Result<(), Error> {
         owner.require_auth();
         if amount <= 0 {
@@ -100,6 +119,9 @@ impl Sip {
         let left = balance(&env, &owner) - amount;
         if left < 0 {
             return Err(Error::NotEnough);
+        }
+        if left < promised(&env, &owner) {
+            return Err(Error::Promised);
         }
         set_balance(&env, &owner, left);
         token(&env).transfer(&env.current_contract_address(), &owner, &amount);
@@ -127,15 +149,22 @@ impl Sip {
             mine.push_back(key.clone());
             env.storage().persistent().set(&list, &mine);
         }
-        let spent = old.map_or(0, |k| k.spent);
-        env.storage().persistent().set(&slot, &ApiKey { owner: owner.clone(), limit, spent });
+        let mut api = old.unwrap_or(ApiKey { owner: owner.clone(), limit: 0, spent: 0, old_limit: 0, until: 0 });
+        if limit < api.limit {
+            let grace: u32 = env.storage().instance().get(&Slot::Grace).unwrap();
+            api.old_limit = api.ceiling(&env);
+            api.until = env.ledger().sequence() + grace;
+        }
+        api.limit = limit;
+        env.storage().persistent().set(&slot, &api);
         KeySet { owner, key, limit }.publish(&env);
         Ok(())
     }
 
     /// The server takes what a key used. `total` is everything the key has spent so far, not just
-    /// the new part, so sending the same charge twice takes the money once. Returns what was taken.
-    pub fn charge(env: Env, key: BytesN<32>, total: i128) -> Result<i128, Error> {
+    /// the new part, so sending the same charge twice takes the money once. `read` and `written` are the tokens
+    /// in the new part, for everyone to see. Returns what was taken.
+    pub fn charge(env: Env, key: BytesN<32>, total: i128, read: u64, written: u64) -> Result<i128, Error> {
         let server: Address = env.storage().instance().get(&Slot::Server).unwrap();
         server.require_auth();
         let slot = Slot::Key(key.clone());
@@ -144,7 +173,7 @@ impl Sip {
         if amount <= 0 {
             return Ok(0);
         }
-        if total > api.limit {
+        if total > api.ceiling(&env) {
             return Err(Error::OverLimit);
         }
         let left = balance(&env, &api.owner) - amount;
@@ -155,12 +184,17 @@ impl Sip {
         env.storage().persistent().set(&slot, &api);
         set_balance(&env, &api.owner, left);
         token(&env).transfer(&env.current_contract_address(), &server, &amount);
-        Charged { owner: api.owner, key, amount }.publish(&env);
+        Charged { owner: api.owner, key, amount, read, written }.publish(&env);
         Ok(amount)
     }
 
     pub fn balance(env: Env, owner: Address) -> i128 {
         balance(&env, &owner)
+    }
+
+    /// What `owner` can take out now.
+    pub fn free(env: Env, owner: Address) -> i128 {
+        (balance(&env, &owner) - promised(&env, &owner)).max(0)
     }
 
     pub fn key(env: Env, key: BytesN<32>) -> Option<ApiKey> {
@@ -182,6 +216,16 @@ impl Sip {
 fn token(env: &Env) -> TokenClient<'_> {
     let id: Address = env.storage().instance().get(&Slot::Token).unwrap();
     TokenClient::new(env, &id)
+}
+
+/// What the keys of `owner` can still take.
+fn promised(env: &Env, owner: &Address) -> i128 {
+    let store = env.storage().persistent();
+    let mine: Vec<BytesN<32>> = store.get(&Slot::Keys(owner.clone())).unwrap_or(Vec::new(env));
+    mine.iter().fold(0i128, |sum, hash| {
+        let key: ApiKey = store.get(&Slot::Key(hash)).unwrap();
+        sum.saturating_add((key.ceiling(env) - key.spent).max(0))
+    })
 }
 
 // No extend_ttl on purpose: it makes whoever calls pay rent for everyone.

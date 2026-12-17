@@ -4,10 +4,10 @@ An agent gets a Sip key, never a wallet. It can spend up to the key's limit, and
 
 ## MCP
 
-The server has an MCP endpoint at `/mcp`. It takes the key as a Bearer token.
+The server has an MCP endpoint at `https://sipx.pages.dev/mcp`. It takes the key as a Bearer token.
 
 ```bash
-claude mcp add --transport http sip http://127.0.0.1:4181/mcp --header "Authorization: Bearer $SIP_API_KEY"
+claude mcp add --transport http sip https://sipx.pages.dev/mcp --header "Authorization: Bearer $SIP_API_KEY"
 ```
 
 | Tool | What it does |
@@ -29,6 +29,14 @@ Agents that can run commands can use [`sip`](/docs/cli). Add `--json` to get JSO
 5. Sip asks Stellar if the payment went through. Only then is the key charged, in XLM.
 
 An API that fails and takes no payment costs nothing.
+
+## Try it
+
+Our demo API sells real weather for 0.01 USDC. Any x402 client on Stellar testnet can buy it.
+
+```bash
+sip pay "https://sipx.pages.dev/weather?city=Cairo"
+```
 
 ## Reading this site
 

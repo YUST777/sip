@@ -45,8 +45,9 @@ try {
   const [operator, seller] = await Promise.all([newWallet(), newWallet()])
   await send(seller, Operation.changeTrust({ asset: USDC }), false) // so the weather shop can be paid
   const wasmHash = await send(operator, Operation.uploadContractWasm({ wasm: readFileSync(new URL('../contract/sip.wasm', import.meta.url)) }))
+  // 12 ledgers are about a minute to charge what a key used before it was turned off. Our own contract gives 84.
   const address = a => nativeToScVal(a, { type: 'address' })
-  const contract = await send(operator, Operation.createCustomContract({ address: new Address(operator.publicKey()), wasmHash, salt: randomBytes(32), constructorArgs: [address(XLM), address(operator.publicKey())] }))
+  const contract = await send(operator, Operation.createCustomContract({ address: new Address(operator.publicKey()), wasmHash, salt: randomBytes(32), constructorArgs: [address(XLM), address(operator.publicKey()), nativeToScVal(12, { type: 'u32' })] }))
   console.log('ok  contract https://stellar.expert/explorer/testnet/contract/' + contract)
 
   const { AI_KEY, AI_URL } = process.env, practice = !(AI_KEY && AI_URL)
@@ -54,7 +55,7 @@ try {
   console.log('\n2. The server. ' + (practice ? 'Answers come from a practice AI, because AI_URL and AI_KEY aren’t set.' : 'Answers come from ' + AI_URL))
   const env = { SIP_CONTRACT: contract, SIP_LOCAL_SHOP: at(PORT.shop), SIP_URL: at(PORT.server), SHOP_URL: at(PORT.shop) }
   run('server/shop.js', { SHOP_ADDRESS: seller.publicKey(), SHOP_PORT: PORT.shop })
-  run('server/index.js', { ...env, SIP_SERVER_SECRET: operator.secret(), PORT: PORT.server, AI_URL: practice ? at(PORT.ai) : AI_URL, AI_KEY: practice ? 'practice' : AI_KEY, SIP_CHARGE_EVERY: 5000, SIP_USAGE_FILE: ':memory:', PGHOST: '' })
+  run('server/index.js', { ...env, SIP_SERVER_SECRET: operator.secret(), PORT: PORT.server, AI_URL: practice ? at(PORT.ai) : AI_URL, AI_KEY: practice ? 'practice' : AI_KEY, SIP_CHARGE_EVERY: 5000, SIP_USAGE_FILE: ':memory:' })
   await Promise.all([up(at(PORT.server) + '/v1/models'), up(at(PORT.shop) + '/weather')])
 
   console.log('\n3. Pay per token: deposit, key, answer, limit, charge, withdraw')
@@ -65,8 +66,7 @@ try {
 
   console.log('\n5. The same from the command line')
   const home = mkdtempSync(join(tmpdir(), 'sip-')), cli = args => run('cli/sip.js', { ...env, SIP_HOME: home }, args)
-  for (const args of [['wallet'], ['deposit', '5'], ['key', 'new', 'demo', '--limit', '1'], ['ask', 'Hello?'], ['keys'], ['key', 'off', 'demo'], ['contract']]) {
-    if (args[0] === 'keys') await wait(20_000) // the server charges every few seconds here, and then Stellar needs a moment
+  for (const args of [['wallet'], ['deposit', '5'], ['key', 'new', 'demo', '--limit', '1'], ['ask', 'Hello?', '--receipt'], ['keys'], ['key', 'off', 'demo'], ['contract']]) {
     console.log('$ sip ' + args.join(' ')); if (await cli(args)) throw new Error('The command line check failed.')
   }
   if (CHECK) stop(bought ? 0 : 1)

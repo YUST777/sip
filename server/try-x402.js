@@ -5,6 +5,7 @@ import { writeFileSync } from 'node:fs'
 import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js'
 import { Keypair, TransactionBuilder } from '@stellar/stellar-sdk'
+import { OFFERED } from '../src/prices.js'
 import { PASSPHRASE, deposit, hashKey, keyInfo, setKey } from '../src/chain.js'
 
 const SIP = process.env.SIP_URL ?? 'http://127.0.0.1:4181', WEATHER = (process.env.SHOP_URL ?? 'http://127.0.0.1:4182') + '/weather', SHOP = WEATHER + '?city=Cairo', XLM = 10_000_000n
@@ -34,7 +35,7 @@ step('MCP tools', (await client.listTools()).tools.map(t => t.name).join(', '))
 const say = async (name, args = {}) => { const r = await client.callTool({ name, arguments: args }); return (r.isError ? 'ERROR ' : '') + r.content[0].text }
 step('MCP balance', await say('sip_balance'))
 const weather = await say('sip_pay_api', { url: WEATHER + '?city=Alexandria' }); assert.ok(/^Paid/.test(weather), weather); step('MCP pays', weather.replace(/\n+/g, ' '))
-const ai = await say('sip_ask_ai', { prompt: 'Reply with one word: the capital of Egypt.', model: 'gpt-6.1-terra' }); assert.match(ai, process.env.SIP_PRACTICE ? /practice AI/ : /Cairo/i); step('MCP asks an AI', ai)
+const ai = await say('sip_ask_ai', { prompt: 'Reply with one word: the capital of Egypt.', model: OFFERED[1].name }); assert.match(ai, process.env.SIP_PRACTICE ? /practice AI/ : /Cairo/i); step('MCP asks an AI', ai)
 assert.ok(/^ERROR/.test(await say('sip_pay_api', { url: WEATHER, max_xlm: .0001 }))); step('MCP says no when it costs too much')
 await client.close()
 await assert.rejects(new Client({ name: 'x', version: '1' }).connect(new StreamableHTTPClientTransport(new URL(SIP + '/mcp'), { requestInit: { headers: { authorization: 'Bearer nope' } } }))); step('MCP without a key is refused')

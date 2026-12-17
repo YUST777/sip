@@ -3,9 +3,10 @@
 import assert from 'node:assert/strict'
 import { randomBytes } from 'node:crypto'
 import { Keypair, TransactionBuilder } from '@stellar/stellar-sdk'
-import { PASSPHRASE, balance, deposit, hashKey, keyInfo, setKey, withdraw } from '../src/chain.js'
+import { PASSPHRASE, balance, deposit, free, hashKey, keyInfo, setKey, withdraw } from '../src/chain.js'
+import { OFFERED } from '../src/prices.js'
 
-const API = (process.env.SIP_URL ?? 'http://127.0.0.1:4181') + '/v1', MODEL = 'gpt-6.1-terra', XLM = 10_000_000n
+const API = (process.env.SIP_URL ?? 'https://sipx.pages.dev') + '/v1', MODEL = OFFERED[1].name, XLM = 10_000_000n
 const me = Keypair.random()
 const wallet = { address: me.publicKey(), async sign(xdr) { const tx = TransactionBuilder.fromXDR(xdr, PASSPHRASE); tx.sign(me); return tx.toXDR() } }
 const newKey = () => 'sip_' + randomBytes(32).toString('base64url')
@@ -33,6 +34,9 @@ step('streaming works')
 assert.equal((await ask(newKey())).status, 401)
 step('an unknown key is refused')
 
+await assert.rejects(withdraw(wallet, 5n * XLM), /promised/)
+step('money that is promised to a key can’t leave')
+
 const tiny = newKey()
 await setKey(wallet, await hashKey(tiny), 1n)
 assert.equal((await ask(tiny)).status, 402)
@@ -48,8 +52,10 @@ const left = await balance(wallet.address)
 assert.equal(left + info.spent, 5n * XLM)
 step('charged on Stellar', Number(info.spent) / 1e7 + ' XLM')
 
-await setKey(wallet, hash, 0n)
+await setKey(wallet, hash, 0n); await setKey(wallet, await hashKey(tiny), 0n)
 assert.equal((await ask(key)).status, 402)
 step('the key is off')
+console.log('...waiting until its last charges had their time')
+for (let i = 0; i < 260 && await free(wallet.address) < left; i++) await new Promise(r => setTimeout(r, 2000))
 step('took back ' + Number(left) / 1e7 + ' XLM', (await withdraw(wallet, left)).hash)
 assert.equal(await balance(wallet.address), 0n)

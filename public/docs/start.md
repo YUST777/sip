@@ -4,6 +4,19 @@ Sip lets you pay for AI per token with XLM. You put XLM in a contract on Stellar
 
 Everything runs on Stellar's test network, so all money here is test money.
 
+## From a terminal, in two minutes
+
+You need Node 22.13 or newer. No account.
+
+```bash
+npx github:YUST777/sip wallet
+npx github:YUST777/sip deposit 10
+npx github:YUST777/sip key new me --limit 2
+npx github:YUST777/sip ask "What is Soroban?" --receipt
+```
+
+The last one prints a real answer, how many tokens it took, and the Stellar transaction that paid for it.
+
 ## Run all of it on your computer
 
 You need Node 22.13 or newer. No account and no AI key.
@@ -23,14 +36,16 @@ It makes new test wallets, deploys its own contract, starts the server and makes
 3. Press **Add XLM**.
 4. Make a key and give it a limit. You see the key once, so copy it.
 
-Wallets, keys, deposits and withdrawals work on the website. AI answers need a Sip server, and ours isn't public yet. See [Your own server](/docs/server).
+5. Use the key below. When you're done, turn it off. About 7 minutes later, its money is free to withdraw.
+
+The AI has a free daily share for everyone together. When it's used up, it starts again at 00:00 UTC.
 
 ## Use your key
 
 | Tool | How |
 |---|---|
-| Sip app | Download it from [GitHub](https://github.com/YUST777/sip/releases/latest). It needs OpenCode and a Sip server |
+| Sip app | Download it from [GitHub](https://github.com/YUST777/sip/releases/latest). It needs [OpenCode](https://opencode.ai) |
 | OpenCode | Copy `opencode.json` from the dashboard's Setup page |
 | Claude Code | Add Sip as an [MCP server](/docs/agents) |
 | Terminal and scripts | Use the [command line](/docs/cli) |
-| Other OpenAI-style tools | Use your server's `/v1` address and your key |
+| Other OpenAI-style tools | Use `https://sipx.pages.dev/v1` and your key |

@@ -1,14 +1,16 @@
-// Where the Sip server is, and how other tools reach it. Set VITE_SIP_API when it has a public address.
-export const API = import.meta.env?.VITE_SIP_API ?? 'http://127.0.0.1:4181/v1'
+import { CODER, OFFERED } from './prices.js'
+
+// Where the Sip server is, and how other tools reach it. Your own: VITE_SIP_API for the site, SIP_URL for the app and the command line.
+export const SERVER = (globalThis.process?.env?.SIP_URL ?? 'https://sipx.pages.dev').replace(/\/$/, '')
+export const API = import.meta.env?.VITE_SIP_API ?? SERVER + '/v1'
 export const MCP = API.replace(/\/v1$/, '/mcp')
 export const claudeSetup = `claude mcp add --transport http sip ${MCP} --header "Authorization: Bearer $SIP_API_KEY"`
 
-const HERE = /^(localhost|127\.0\.0\.1)?$/.test(globalThis.location?.hostname ?? '')
-const OFFLINE = HERE ? 'The Sip server isn’t running. Start it with: npm run server' : 'The AI part only runs on our own computer for now. Your wallet and keys work here.'
+const OFFLINE = 'Can’t reach the Sip server. Try again in a moment.'
 
 export const openCodeSetup = models => JSON.stringify({
   $schema: 'https://opencode.ai/config.json',
-  model: 'sip/' + models[0].name,
+  model: 'sip/' + CODER.name,
   provider: {
     sip: {
       name: 'Sip', npm: '@ai-sdk/openai-compatible',
@@ -23,11 +25,11 @@ export const openCodeSetup = models => JSON.stringify({
 export async function tryKey(key) {
   const r = await fetch(API + '/chat/completions', {
     method: 'POST', headers: { authorization: 'Bearer ' + key, 'content-type': 'application/json' },
-    body: JSON.stringify({ model: 'gpt-6.1-terra', max_tokens: 200, messages: [{ role: 'user', content: 'Say hello to a new user in under eight words.' }] }),
+    body: JSON.stringify({ model: OFFERED[0].name, max_tokens: 400, messages: [{ role: 'user', content: 'Say hello to a new user in under eight words.' }] }),
   }).catch(() => { throw new Error(OFFLINE) })
   const data = await r.json()
   if (!r.ok) throw new Error(data.error.message)
-  return data.choices[0].message.content
+  return data.choices[0].message.content ?? 'It works, but the AI said nothing.'
 }
 
 /** What a person used. `session` is the proof from their wallet: address.until.signature */

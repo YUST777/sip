@@ -2,7 +2,7 @@
 import { createContext, useContext, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { loadUsage } from './api.js'
-import { balance, history, keysOf, signInText, walletBalance } from './chain.js'
+import { free, balance, history, keysOf, signInText, walletBalance } from './chain.js'
 import { format } from './money.js'
 import { OFFERED, short, tokensFor } from './prices.js'
 import { say, useXlm } from './ui.jsx'
@@ -17,7 +17,7 @@ export function useAccount() {
   const { address } = useSip().wallet
   const { data, isError } = useQuery({
     queryKey: ['chain', address, 'account'], ...EVERY,
-    queryFn: async () => { const [money, pocket, keys] = await Promise.all([balance(address), walletBalance(address), keysOf(address)]); return { money, pocket, keys } },
+    queryFn: async () => { const [money, can, pocket, keys] = await Promise.all([balance(address), free(address), walletBalance(address), keysOf(address)]); return { money, free: can, pocket, keys } },
   })
   return { ...(data ?? EMPTY), ready: !!data, isError }
 }

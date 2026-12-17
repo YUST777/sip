@@ -1,11 +1,11 @@
 # API
 
-The server speaks the same language as OpenAI's chat API. Its address is `http://127.0.0.1:4181/v1` unless you change `PORT`. Send your key with every request:
+The server speaks the same language as OpenAI's chat API. Its address is `https://sipx.pages.dev/v1`. Send your key with every request:
 
 ```bash
-curl http://127.0.0.1:4181/v1/chat/completions \
+curl https://sipx.pages.dev/v1/chat/completions \
   -H "Authorization: Bearer $SIP_API_KEY" -H "Content-Type: application/json" \
-  -d '{"model": "gpt-6.1-terra", "messages": [{"role": "user", "content": "Hello"}]}'
+  -d '{"model": "gpt-oss-120b", "messages": [{"role": "user", "content": "Hello"}]}'
 ```
 
 | Address | What it does |
@@ -28,6 +28,7 @@ Errors look like `{"error": {"message": "…", "code": 402}}`.
 | 402 | The key is at its limit, the money is gone, or the price is above `max_xlm` |
 | 404 | No model or address with that name |
 | 413 | The request is over 1 MB |
+| 429 | Today's free AI is used up. It starts again at 00:00 UTC |
 | 502 | The AI or the other API didn't answer |
 
 ## How a request is charged
@@ -36,4 +37,4 @@ Errors look like `{"error": {"message": "…", "code": 402}}`.
 2. It sets aside the most this request could cost. If the key can't cover it, the answer gets shorter or the request is refused.
 3. The AI answers and reports how many tokens it used.
 4. The server adds the real cost to what the key owes, rounded up to 0.0000001 XLM.
-5. About once a minute, it charges the contract for everything the key owes.
+5. Right after the answer it charges the contract, which takes 5 to 10 seconds. The charge has the token counts in it. If that fails, it tries again after 11 seconds, and then with every next request to the server.

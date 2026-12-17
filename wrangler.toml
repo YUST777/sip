@@ -1,9 +1,14 @@
 name = "sipx"
 pages_build_output_dir = "dist"
 compatibility_date = "2026-12-01"
+compatibility_flags = ["nodejs_compat"]
+
+[ai]
+binding = "AI"
 
 [vars]
 GOOGLE_CLIENT_ID = "355851671252-700ckg12mbumbfd9jlpfec8hsvph72ig.apps.googleusercontent.com" # public. Empty means no Google sign-in.
+SHOP_ADDRESS = "GBZKJLOLTOSKD2T2VFPNTBXPA7ZYBBLQS3EE464WJRPZSXCMC5PIFWLL" # gets paid by the demo weather API
 
 [[d1_databases]]
 binding = "DB"

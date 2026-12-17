@@ -17,7 +17,7 @@ const ask = { edit: 'ask', bash: 'ask', webfetch: 'ask', external_directory: 'as
 const setup = JSON.parse(openCodeSetup(OFFERED))
 for (const m of Object.values(setup.provider.sip.models)) m.limit = { context: 200_000, output: 32_000 } // so long chats get shortened in time
 const CONFIG = JSON.stringify({
-  ...setup, small_model: 'sip/gpt-6.1-terra', enabled_providers: ['sip'], instructions: [fileURLToPath(new URL('sip.md', import.meta.url))], plugin: [new URL('shell-env.js', import.meta.url).href], share: 'disabled', autoupdate: false, permission: ask, default_agent: 'ask',
+  ...setup, small_model: 'sip/' + OFFERED.at(-1).name, enabled_providers: ['sip'], instructions: [fileURLToPath(new URL('sip.md', import.meta.url))], plugin: [new URL('shell-env.js', import.meta.url).href], share: 'disabled', autoupdate: false, permission: ask, default_agent: 'ask',
   agent: { ask: { mode: 'primary', description: 'Asks before changes', permission: ask }, auto: { mode: 'primary', description: 'Edits files by itself', permission: { ...ask, edit: 'allow' } } },
 })
 const EVENTS = /^(message\.(updated|removed|part\.(updated|delta|removed))|session\.(created|updated|deleted|status|error)|permission\.(asked|replied)|question\.(asked|replied|rejected))$/

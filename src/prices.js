@@ -1,22 +1,23 @@
-// shortcut: draft prices in US dollars per million tokens, copied from modelflare.dev/pricing on 2026-12-17.
-// Their lowest tier needs a 20 or 50 dollar top-up, and reselling needs their written approval. Replace before launch.
-// [model, maker, input, output, official input, official output, what a cached token costs compared to a new one]
-export const MODELS = [
-  ['gpt-6.2-sol', 'OpenAI', .03, .15, 2, 10, .05],
-  ['gpt-6.3-astra', 'OpenAI', .12, .6, 8, 40, .05],
-  ['gpt-6.1-terra', 'OpenAI', .015, .075, 1, 5, .05],
-  ['claude-opus-5-5', 'Anthropic', .4, 2, 4, 20, .05],
-  ['claude-sonnet-5-5', 'Anthropic', .2, 1, 2, 10, .1],
-  ['claude-fable-5-2', 'Anthropic', .8, 4, 8, 40, .025],
-  ['gemini-4-neon', 'Google', .45, 2.25, 3, 15, .05],
-  ['gemini-3.8-flash', 'Google', .225, 1.125, 1.5, 7.5, .1],
-  ['grok-4.7', 'xAI', .02, .06, 2, 6, .25],
-  ['deepseek-v4.1-flash', 'DeepSeek', .105422, .421687, .301205, 1.2048, .02],
-  ['kimi-k3.1-pro', 'Moonshot AI', .685241, 3.5843, 1.9578, 10.241, .1],
-].map(([name, maker, input, output, wasIn, wasOut, cached]) => ({ name, maker, input, output, wasIn, wasOut, cached }))
+// Dollars per million tokens. Sip adds nothing on top.
+// [name, maker, input, output, the model's name at Cloudflare]. From developers.cloudflare.com/workers-ai/platform/pricing on 2026-12-17.
+const CLOUD = [
+  ['gpt-oss-120b', 'OpenAI', .35, .75, '@cf/openai/gpt-oss-120b'],
+  ['gpt-oss-20b', 'OpenAI', .2, .3, '@cf/openai/gpt-oss-20b'],
+  ['gemma-4-26b', 'Google', .1, .3, '@cf/google/gemma-4-26b-a4b-it'],
+  ['glm-4.7-flash', 'Z.ai', .06, .4, '@cf/zai-org/glm-4.7-flash'],
+  ['llama-4-scout', 'Meta', .27, .85, '@cf/meta/llama-4-scout-17b-16e-instruct'],
+  ['llama-3.2-3b', 'Meta', .051, .335, '@cf/meta/llama-3.2-3b-instruct'],
+  ['granite-4-micro', 'IBM', .017, .112, '@cf/ibm-granite/granite-4.0-h-micro'],
+].map(([name, maker, input, output, cloud]) => ({ name, maker, input, output, cloud, cached: 1, hidden: 1000 }))
 
-// shortcut: our AI key only works for the GPT models. Widen this when it covers the others.
-export const OFFERED = MODELS.filter(m => m.maker === 'OpenAI')
+// For a server on your own computer with your own AI key. SIP_OWN_AI=1 turns these on. Change them to what your provider has.
+// `cached` is what a token the AI saw before costs, compared to a new one. `hidden` is the most text the provider adds to a request and bills for.
+const OWN = [['gpt-6.2-sol', 'OpenAI', .03, .15], ['gpt-6.3-astra', 'OpenAI', .12, .6], ['gpt-6.1-terra', 'OpenAI', .015, .075]]
+  .map(([name, maker, input, output]) => ({ name, maker, input, output, cached: .05, hidden: 40_000 }))
+
+export const OFFERED = globalThis.process?.env?.SIP_OWN_AI || import.meta.env?.VITE_SIP_OWN_AI ? OWN : CLOUD
+/** The one for coding agents. They read a lot, so it must be cheap to read with. */
+export const CODER = OFFERED.find(m => m.name === 'glm-4.7-flash') ?? OFFERED[0]
 
 /** What one XLM costs in dollars now, on Stellar's own exchange. The USDC is the one Circle issues. */
 export async function xlmPrice() {

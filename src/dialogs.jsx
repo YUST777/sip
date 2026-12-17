@@ -18,9 +18,9 @@ function Dialog({ busy, children, ...rest }) {
 const Close = ({ busy }) => <button type="button" className="x" aria-label="Close" data-close disabled={busy} onClick={e => e.currentTarget.closest('dialog').close()} />
 
 export function Pay({ add }) {
-  const { wallet } = useSip(), { money, pocket } = useAccount(), worth = useWorth(), { send, step, busy, oops } = useSend()
+  const { wallet } = useSip(), { money, free, pocket } = useAccount(), worth = useWorth(), { send, step, busy, oops } = useSend()
   const [amount, setAmount] = useState(add ? '25' : ''), [done, setDone] = useState(null)
-  const room = add ? (pocket > KEEP ? pocket - KEEP : 0n) : money, n = parse(amount) ?? 0n, over = n > room && !busy
+  const room = add ? (pocket > KEEP ? pocket - KEEP   : 0n) : free, n = parse(amount) ?? 0n, over = n > room && !busy
   const me = `${wallet.name} ${wallet.address.slice(0, 4)}…${wallet.address.slice(-4)}`, presets = add ? ['10', '25', '50', '100'] : ['Half', 'All']
   async function go(e) {
     e.preventDefault(); if (busy || !n || over) return
@@ -46,7 +46,8 @@ export function Pay({ add }) {
       <p className="chips" id="presets">{presets.map(t => <button key={t} type="button" disabled={busy} onClick={() => setAmount(t === 'All' ? plain(room) : t === 'Half' ? plain(room / 2n) : t)}>{t}</button>)}</p>
       <dl><div><dt>From</dt><dd>{add ? me : 'Your Sip balance'}</dd></div><div><dt>To</dt><dd>{add ? 'Your Sip balance' : me}</dd></div><div><dt>Can use</dt><dd>{neat(room)} XLM</dd></div></dl>
       <button className="pill wide" id="payGo" disabled={busy || !n || over}>{step || `${add ? 'Pay' : 'Withdraw'} ${format(n)} XLM`}</button>
-      <p className="oops" role="alert">{over ? 'That’s more than you have.' : oops}</p>
+      <p className="oops" role="alert">{over ? add || n > money ? 'That’s more than you have.' : 'The rest is promised to your keys.' : oops}</p>
+      {!add && money > free && <p className="hint">{neat(money - free)} XLM is promised to your keys. Turn one off, and about 7 minutes later you can take it out.</p>}
     </form>}
   </Dialog>
 }
