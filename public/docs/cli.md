@@ -8,7 +8,7 @@
 npx github:YUST777/sip --help
 ```
 
-Or in a copy of the project: `node cli/sip.js --help`.
+The first run downloads Sip, which takes a minute or two. Or in a copy of the project: `node cli/sip.js --help`.
 
 ## First steps
 

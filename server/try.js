@@ -39,9 +39,11 @@ assert.equal((await ask(tiny)).status, 402)
 step('a key at its limit is refused')
 
 console.log('...waiting for the server to charge the contract')
+// All of it, not just the first charge: a second one would change the balance while we withdraw it.
+const { used } = await (await fetch(API + '/balance', { headers: { authorization: 'Bearer ' + key } })).json(), all = BigInt(Math.round(used * 1e7))
 let info
-for (let i = 0; i < 45 && !(info = await keyInfo(hash)).spent; i++) await new Promise(r => setTimeout(r, 2000))
-assert.ok(info.spent > 0n && info.spent < XLM)
+for (let i = 0; i < 60 && (info = await keyInfo(hash)).spent < all; i++) await new Promise(r => setTimeout(r, 2000))
+assert.ok(all > 0n && info.spent === all && all < XLM, `used ${all}, charged ${info.spent}`)
 const left = await balance(wallet.address)
 assert.equal(left + info.spent, 5n * XLM)
 step('charged on Stellar', Number(info.spent) / 1e7 + ' XLM')
