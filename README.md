@@ -75,7 +75,7 @@ node --env-file=.env server/index.js
 
 ### The desktop app
 
-It needs [OpenCode](https://opencode.ai) and a running server. It keeps its own OpenCode settings and doesn't touch yours.
+It needs [OpenCode](https://opencode.ai) and a running server. It keeps its own OpenCode settings and doesn't touch yours. **Continue with Google** opens the site in your browser. The app makes its own key, and the site only gets the key's hash for you to approve. You can also paste a key.
 
 ```bash
 npm run desktop

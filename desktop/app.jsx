@@ -35,16 +35,21 @@ function App() {
 const Cover = ({ title, children }) => <div className="hero cover"><Canvas aria-hidden="true" draw={c => sky(c, .62, drift)} /><h1>{title}</h1>{children}</div>
 
 function Welcome({ onDone }) {
-  const [text, setText] = useState(''), [busy, setBusy] = useState(false), [oops, setOops] = useState('')
-  async function go(e) {
-    e.preventDefault(); setBusy(true); setOops('')
-    try { await run('setKey', text.trim()); onDone() } catch (e) { setOops(e.message); setBusy(false) }
-  }
-  return <Cover title="Paste your key.">
-    <p className="lead">It pays for the AI, and never goes over its limit.</p>
-    <form className="keyform" onSubmit={go}><input type="password" aria-label="Sip key" placeholder="sip_…" autoComplete="off" spellCheck="false" autoFocus value={text} onChange={e => setText(e.target.value)} /><button className="pill" disabled={busy || !text.trim()}>{busy ? 'Checking…' : 'Start'}</button></form>
+  const [code, setCode] = useState(''), [paste, setPaste] = useState(false), [text, setText] = useState(''), [busy, setBusy] = useState(false), [oops, setOops] = useState('')
+  const attempt = async job => { setBusy(true); setOops(''); try { if (await job()) return onDone() } catch (e) { setOops(e.message) } setCode(''); setBusy(false) }
+  const google = () => attempt(async () => { setCode(await run('signIn')); return run('signedIn') })
+  const key = e => { e.preventDefault(); attempt(async () => { await run('setKey', text.trim()); return true }) }
+  if (code) return <Cover title="Finish in your browser.">
+    <p className="lead">It should show this code.</p>
+    <p className="code">{code}</p>
+    <p className="links"><button className="quiet" onClick={() => run('openAgain')}>Open it again</button><button className="quiet" onClick={() => run('stopSignIn')}>Cancel</button></p>
+  </Cover>
+  return <Cover title={paste ? 'Paste your key.' : 'Sign in.'}>
+    <p className="lead">{paste ? 'It pays for the AI, and never goes over its limit.' : 'Your wallet pays for the AI, up to a limit you pick.'}</p>
+    {paste ? <form className="keyform" onSubmit={key}><input type="password" aria-label="Sip key" placeholder="sip_…" autoComplete="off" spellCheck="false" autoFocus value={text} onChange={e => setText(e.target.value)} /><button className="pill" disabled={busy || !text.trim()}>{busy ? 'Checking…' : 'Start'}</button></form>
+      : <p className="actions"><button className="pill" disabled={busy} onClick={google}>{busy ? 'Opening your browser…' : 'Continue with Google'}</button></p>}
     <p className="oops" role="alert">{oops}</p>
-    <p><a className="quiet" href={SITE + '/keys'} target="_blank">Get a key</a></p>
+    <p className="links"><button className="quiet" disabled={busy} onClick={() => { setPaste(!paste); setOops('') }}>{paste ? 'Sign in with Google' : 'I have a key'}</button></p>
   </Cover>
 }
 

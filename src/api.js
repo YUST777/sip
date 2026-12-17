@@ -37,3 +37,6 @@ export async function loadUsage(session) {
   if (!r.ok) throw Object.assign(new Error(data.error.message), { status: r.status })
   return data
 }
+
+/** Shown by the desktop app and by the page it opens, so people know they approve their own app. */
+export const codeOf = id => id.slice(0, 3).toUpperCase() + ' ' + id.slice(3, 6).toUpperCase()

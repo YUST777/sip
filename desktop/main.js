@@ -3,13 +3,15 @@ import { BrowserWindow, app, dialog, ipcMain, safeStorage, shell } from 'electro
 import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
-import { API } from '../src/api.js'
+import { API, codeOf } from '../src/api.js'
 import { OFFERED } from '../src/prices.js'
 import { Engine } from './engine.js'
+import { approved, newKey } from './signin.js'
 
 app.setName('Sip')
 if (!app.requestSingleInstanceLock()) app.quit()
 const at = name => join(app.getPath('userData'), name), PAGE = pathToFileURL(join(import.meta.dirname, '../dist-desktop/index.html')).href
+const SITE = process.env.SIP_SITE ?? 'https://sipx.pages.dev'
 let win = null
 const tell = event => { if (win && !win.isDestroyed()) win.webContents.send('event', event) }
 
@@ -25,21 +27,40 @@ const start = () => starting ??= engine.start(readKey()).finally(() => { startin
 
 async function balance(key) {
   const r = await fetch(API + '/balance', { headers: { authorization: 'Bearer ' + key } }).catch(() => { throw new Error(app.isPackaged ? 'Can’t reach a Sip server on this computer. Ours isn’t public yet. How to run your own: github.com/YUST777/sip' : 'The Sip server isn’t running. Start it with: npm run server') })
-  const data = await r.json(); if (!r.ok) throw new Error(data.error.message)
+  const data = await r.json(); if (!r.ok) throw Object.assign(new Error(data.error.message), { status: r.status })
   return data
 }
+
+async function keep(key) {
+  if (safeStorage.isEncryptionAvailable()) writeFileSync(at('key'), safeStorage.encryptString(key), { mode: 0o600 }); else unsaved = key
+  await start()
+}
+let pending = null // the key that waits for a yes in the browser
+const askBrowser = () => shell.openExternal(SITE + '/app/connect#' + pending.id) // after the #, so it never reaches a server
 
 // ---------- What the window may ask for ----------
 const ID = /^[a-z]{3}_\w+$/
 const id = x => { if (!ID.test(x)) throw new Error('Wrong id.'); return x }
 const folder = x => { if (!saved().folders.includes(x)) throw new Error('Open that folder first.'); return x }
 const DO = {
-  async hello() { const key = readKey(); if (key && !engine.child) await start(); return { key: !!key, site: app.isPackaged ? 'https://sipx.pages.dev/app' : 'http://localhost:4180/app', folders: saved().folders.filter(existsSync) } },
+  async hello() { const key = readKey(); if (key && !engine.child) await start(); return { key: !!key, site: SITE + '/app', folders: saved().folders.filter(existsSync) } },
   async setKey(key) {
     await balance(String(key)) // only keep a key that works
-    if (safeStorage.isEncryptionAvailable()) writeFileSync(at('key'), safeStorage.encryptString(key), { mode: 0o600 }); else unsaved = key
-    await start()
+    await keep(key)
   },
+  /** Opens the browser and returns the code to compare. */
+  async signIn() {
+    const mine = newKey()
+    await balance(mine.key).catch(e => { if (e.status !== 401) throw e }) // without a server there is nothing to sign in to
+    pending = mine; await askBrowser(); return codeOf(mine.id)
+  },
+  /** True once the person said yes in the browser. */
+  async signedIn() {
+    const mine = pending; if (!mine || !await approved(() => balance(mine.key), () => pending === mine)) return false
+    pending = null; await keep(mine.key); win?.show(); return true
+  },
+  openAgain() { if (pending) return askBrowser() },
+  stopSignIn() { pending = null },
   forgetKey() { engine.stop(); unsaved = null; rmSync(at('key'), { force: true }) },
   balance: () => balance(readKey()),
   async openFolder() {
@@ -71,7 +92,7 @@ function open() {
     webPreferences: { preload: join(import.meta.dirname, 'preload.cjs'), sandbox: true, contextIsolation: true, nodeIntegration: false },
   })
   win.webContents.session.setPermissionRequestHandler((_, what, done) => done(what === 'clipboard-sanitized-write'))
-  win.webContents.setWindowOpenHandler(({ url }) => { if (/^https:\/\/|^http:\/\/localhost:4180\//.test(url)) shell.openExternal(url); return { action: 'deny' } })
+  win.webContents.setWindowOpenHandler(({ url }) => { if (/^https:\/\//.test(url) || url.startsWith(SITE + '/')) shell.openExternal(url); return { action: 'deny' } })
   win.webContents.on('will-navigate', e => e.preventDefault()) // an AI's link must not replace the app
   win.loadURL(PAGE)
 }

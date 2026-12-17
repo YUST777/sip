@@ -3,10 +3,10 @@ import { useEffect, useRef, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, Outlet, useLocation } from '@tanstack/react-router'
 import { googleButton, me, register, saveNames, signIn, signOut, walletSecret } from './account.js'
-import { API, claudeSetup, openCodeSetup } from './api.js'
+import { API, claudeSetup, codeOf, openCodeSetup } from './api.js'
 import { setKey } from './chain.js'
 import { Edit, Made, Pay } from './dialogs.jsx'
-import { format } from './money.js'
+import { format, parse, tidy } from './money.js'
 import { OFFERED, both, price } from './prices.js'
 import { Face, Icon, Side, useSide } from './side.jsx'
 import { Sip, neat, onStellar, spent, useAccount, useHistory, useNameOf, useSend, useSip, useUsage, useWorth } from './sip.js'
@@ -31,7 +31,7 @@ export function Dashboard() {
   if (!wallet) return user ? <Wallet user={user} onUser={setUser} onLeave={leave} onWallet={enter} /> : <Gate onWallet={enter} />
   const rename = (id, name) => { const all = { ...names, [id]: name }; localStorage.setItem('sip.names', JSON.stringify(all)); setNames(all); if (user) saveNames(all).catch(e => console.warn(e)) }
   return <Sip value={{ wallet, open, names, rename }}>
-    <div className={'shell' + (wide ? '' : ' thin')} id="home">
+    {path === '/app/connect' ? <Outlet /> : <div className={'shell' + (wide ? '' : ' thin')} id="home">
       <Side open={wide} toggle={toggle} logo={mark => <Logo aria-label="Sip">{mark}</Logo>}>
         <nav aria-label="Dashboard" style={{ '--at': PAGES.findIndex(([to]) => to === path) }}>{PAGES.map(([to, name, icon]) => <Link key={to} to={to} activeOptions={{ exact: true }} data-tip={wide ? null : name}><Icon name={icon} /><span>{name}</span></Link>)}</nav>
         <span className="net">Testnet</span>
@@ -42,7 +42,7 @@ export function Dashboard() {
         </div>
       </Side>
       <main><Trouble /><Outlet /></main>
-    </div>
+    </div>}
     {popup?.pay && <Pay add={popup.pay === 'add'} />}
     {popup?.edit && <Edit item={popup.edit.id ? popup.edit : null} />}
     {popup?.made && <Made {...popup.made} />}
@@ -141,6 +141,27 @@ export function Keys() {
     <ul className="keys" id="keyList">{keys.map(k => <Key key={k.id} item={k} />)}</ul>
     {ready && !keys.length && <p className="empty" id="noKeys">No keys yet. Make one, then paste it in OpenCode.</p>}
   </Page>
+}
+/** The desktop app opens this page with the hash of a key it made. Saying yes lets that key spend. */
+export function Connect() {
+  const { open, rename } = useSip(), { money, keys, ready, isError } = useAccount(), { send, step, busy, oops } = useSend()
+  const id = useLocation({ select: l => l.hash }), [limit, setLimit] = useState('20'), [wrong, setWrong] = useState('')
+  if (!/^[0-9a-f]{64}$/.test(id)) return <Cover title="Open the Sip app."><p className="lead">Press Continue with Google there.</p></Cover>
+  async function go(e) {
+    e.preventDefault(); if (busy) return
+    const n = parse(limit); setWrong(n ? '' : 'Enter a limit above 0.')
+    if (n && await send(w => setKey(w, Uint8Array.from(id.match(/../g), x => parseInt(x, 16)), n))) rename(id, 'Sip app')
+  }
+  if (keys.some(k => k.id === id)) return <Cover title="You’re in."><p className="lead">{money ? 'Go back to the Sip app. You can close this page.' : 'Add some XLM, so the app can pay for the AI.'}</p>{!money && <p className="actions"><button className="pill" data-pay="add" onClick={() => open({ pay: 'add' })}>Add XLM</button></p>}</Cover>
+  return <Cover title="Is this your app?">
+    <p className="lead">Say yes only if the Sip app on your computer shows this code.</p>
+    <p className="code">{codeOf(id)}</p>
+    <form className="connect" onSubmit={go} noValidate>
+      <label>Most it can ever spend<span className="amount"><input id="limit" inputMode="decimal" autoComplete="off" maxLength="17" value={limit} onChange={e => setLimit(tidy(e.target.value))} /> XLM</span></label>
+      <button className="pill" id="connectGo" disabled={busy || !ready}>{step || 'Yes, sign in'}</button>
+    </form>
+    <Oops>{wrong || oops || (isError && 'Can’t reach Stellar right now. Trying again.')}</Oops>
+  </Cover>
 }
 function Key({ item: k }) {
   const { open } = useSip(), nameOf = useNameOf(), { send, step, busy, oops } = useSend()
