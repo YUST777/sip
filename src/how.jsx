@@ -5,10 +5,10 @@ import { PixelKey, still, useSteps, useXlm } from './ui.jsx'
 
 // Moments: 1 money in, 2 the key flies, 3 it lands, 4 question, 5 answer, 6 question, 7 answer, 8 money back
 const STEPS = [
-  [1, 'Put money in', 'Your XLM goes from your wallet into escrow.'],
-  [2, 'Get a key', 'You choose the most it can spend.'],
-  [4, 'Chat with AI', 'Each answer takes a little from escrow.'],
-  [8, 'Take the rest', 'Turn off the key. About 7 minutes later, the rest is yours.'],
+  [1, 'Put money in', 'Your XLM moves into escrow.'],
+  [2, 'Get a key', 'You set the most it can spend.'],
+  [4, 'Chat with AI', 'Escrow pays for each answer.'],
+  [8, 'Take the rest', 'Key off, then about 7 minutes.'],
 ]
 const WAIT = [500, 1900, 1500, 800, 1000, 1700, 1000, 2600] // how long each moment lasts before the next one
 const TALK = [['Plan a day in Cairo', 'Pyramids early, then the museum.', 900, 500], ['Make it cheaper', 'Take the metro, eat koshari.', 1500, 820]]

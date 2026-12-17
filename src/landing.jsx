@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { me } from './account.js'
@@ -7,8 +7,7 @@ import { Coin } from './coin.jsx'
 import { Demo } from './demo.jsx'
 import { How } from './how.jsx'
 import { tidy } from './money.js'
-import { BLUES, shape } from './pixelkey.js'
-import { OFFERED, cost, price, short, tokensFor } from './prices.js'
+import { OFFERED, price, short, tokensFor } from './prices.js'
 import { sky } from './sky.js'
 import { Canvas, Copy, Logo, Motion, drift, still, useSteps, useXlm } from './ui.jsx'
 import { word } from './word.js'
@@ -33,11 +32,11 @@ export const Landing = () => <>
       <p className="actions"><GetKey /><a className="pill plain" href="#pricing">See prices</a></p>
       {still && <Motion />}
     </section>
-    <How /><Live /><OneKey /><Agents /><Gateway /><Download /><Pricing />
+    <How /><Live /><Agents /><Download /><Pricing />
     <footer className="last">
       <div className="foot">
         <div><h2>Start with 10 XLM.</h2><GetKey plain /></div>
-        <nav aria-label="Footer"><a href="#how">How it works</a><a href="#key">Your key</a><a href="#mcp">For agents</a><a href="#app">The app</a><a href="#pricing">Pricing</a><Link to="/docs">Docs</Link><Link to="/proof">Proof</Link><a href={REPO}>GitHub</a>{!still && <Motion />}</nav>
+        <nav aria-label="Footer"><a href="#how">How it works</a><a href="#contract">The contract</a><a href="#mcp">For agents</a><a href="#app">The app</a><a href="#pricing">Pricing</a><Link to="/docs">Docs</Link><Link to="/proof">Proof</Link><a href={REPO}>GitHub</a>{!still && <Motion />}</nav>
       </div>
       <Canvas className="word" id="word" role="img" aria-label="Sip" draw={c => word(c, still)} />
     </footer>
@@ -55,47 +54,9 @@ const Download = () => <section className="wrap" id="app">
   <Demo />
 </section>
 
-// ---------- A key made of pixels. An example, nothing is created. ----------
-const EXAMPLE = 'sip_example_4f2a91c7'
-const PIXELS = shape(EXAMPLE).map(([x, y]) => ({
-  '--x': x, '--y': y, '--c': BLUES[Math.random() * Math.random() * 4 | 0], '--w': Math.random() * 420 + 'ms',
-  '--fx': (Math.random() - .5) * 620 + 'px', '--fy': (Math.random() - .5) * 420 + 'px',
-}))
-function OneKey() {
-  const stage = useRef(), bits = useRef(), field = useRef(), { data: dollars } = useXlm()
-  const step = useSteps(stage, [60, 1700, 900, 650, 650, 650]) // build it, fly, paste, then three lines of chat
-  useEffect(() => step === 2 && !still ? fly(bits.current, field.current) : undefined, [step])
-  const on = n => step >= n ? 'on' : ''
-  return <section className="wrap" id="key">
-    <div className="head"><h2>One key.<br />Ready for OpenCode.</h2><p>Make it, paste it, start coding. It works in other tools that take an OpenAI-style key too.</p></div>
-    <div className={'stage' + (step || still ? '' : ' making')} ref={stage}>
-      <div className="maker"><div className="bits" aria-hidden="true" ref={bits}>{PIXELS.map((style, i) => <i key={i} style={style} />)}</div><code>{EXAMPLE}</code></div>
-      <div className="app">
-        <p className="bar">OpenCode</p>
-        <p className={'field' + (step >= 3 ? ' full' : '')} ref={field}><span>{step >= 3 ? EXAMPLE : 'Paste your key'}</span></p>
-        <p className={'mine ' + on(4)} data-on>Add a dark mode switch</p>
-        <p className={'reply ' + on(5)} data-on>Done. The switch is in Settings.</p>
-        <p className={'bill ' + on(6)} data-on><b>{dollars ? (cost(OFFERED[0], 11000, 1480) / dollars).toFixed(4) + ' XLM' : '–'}</b><span>12,480 tokens</span></p>
-      </div>
-    </div>
-    <p className="under"><GetKey /><Copy className="pill plain copy" text={openCodeSetup(OFFERED)}>Copy OpenCode setup</Copy></p>
-  </section>
-}
-/** A copy of the key shrinks into the box. Returns what stops it. */
-function fly(bits, field) {
-  const a = bits.getBoundingClientRect(), b = field.getBoundingClientRect(), g = bits.cloneNode(true), size = 30 / a.height, x = b.left + 16, y = b.top + 14
-  g.classList.add('ghost'); document.body.append(g)
-  g.animate([
-    { left: a.left + 'px', top: a.top + 'px', transform: 'none' },
-    { left: (a.left * .55 + x * .45) + 'px', top: Math.min(a.top, y) - 26 + 'px', transform: `rotate(-9deg) scale(${.5 + size / 2})`, offset: .55 },
-    { left: x + 'px', top: y + 'px', transform: `scale(${size})` },
-  ], { duration: 900, easing: 'cubic-bezier(.5, 0, .2, 1)', fill: 'forwards' })
-  return () => g.remove()
-}
-
 // ---------- The contract, live ----------
 const DID = { deposited: 'Money in', withdrawn: 'Money out', key_set: 'Key limit set', charged: 'Paid by a key' }
-const told = e => e.read ? `Paid for ${(Number(e.read) + Number(e.written)).toLocaleString('en')} tokens` : DID[e.what] ?? e.what
+const told = e => e.read ? `Paid for ${(Number(e.read) + Number(e.written)).toLocaleString('en')} tokens` : e.what === 'key_set' && !e.limit ? 'Key turned off' : DID[e.what] ?? e.what
 const ago = at => { const s = Math.max(0, (Date.now() - at) / 1000); return s < 60 ? 'now' : s < 3600 ? Math.floor(s / 60) + ' min ago' : s < 86400 ? Math.floor(s / 3600) + ' h ago' : Math.floor(s / 86400) + ' d ago' }
 const some = n => n && n < 1000n ? '<0.0001' : String(Number((Number(n) / 1e7).toFixed(4)))
 function Live() {
@@ -114,12 +75,12 @@ function Live() {
 }
 
 // ---------- Agents ----------
-const BOUGHT = [['Asked another AI to check the code', .2], ['Translated 40 pages', 1.5], ['Weather in Cairo', .1]]
+const BOUGHT = [['Asked another AI', .2], ['Translated 40 pages', 1.5], ['Weather in Cairo', .1]]
 function Agents() {
   const list = useRef(), step = useSteps(list, [0, 350, 650, 350, 650, 350, 650]) // a row, then its price, and again
   const left = BOUGHT.reduce((sum, [, n], i) => step > i * 2 + 1 ? sum - n : sum, 20)
   return <section className="blue" id="mcp"><div className="wrap split">
-    <div className="head"><h2>Let your agent pay.<br />You set the limit.</h2><p>Add Sip as an MCP server. Your agent can then ask other AIs and buy from APIs by itself.</p>
+    <div className="head"><h2>Let your agent pay.<br />You set the limit.</h2><p>Add Sip as an MCP server. Your agent can then ask other AIs, and pay APIs that charge with x402.</p>
       <p className="under"><Copy className="pill plain copy" text={claudeSetup}>Copy for Claude Code</Copy><Copy className="pill plain copy" text={openCodeSetup(OFFERED)}>Copy for OpenCode</Copy></p>
     </div>
     <div className="receipt" ref={list}>
@@ -132,54 +93,13 @@ function Agents() {
   </div></section>
 }
 
-const TALK = [
-  ['Your agent', 'GET /weather/cairo'], ['Weather API', '402 Payment Required', '0.10 XLM', 'api'],
-  ['Sip', 'Under your limit, so it pays', '0.10 XLM', 'pay'], ['Weather API', '200 OK', '24°, clear', 'api'],
-]
-function Gateway() {
-  const list = useRef(), step = useSteps(list, [0, 650, 650, 650])
-  return <section className="wrap" id="gateway">
-    <div className="head"><h2>The API asks.<br />Sip pays.</h2><p>x402 lets a website charge a program directly. No account, no card, no API key to sign up for.</p></div>
-    <ol className="talk" ref={list}>{TALK.map(([who, line, side, kind = ''], i) => <li key={i} className={kind + (step > i ? ' on' : '')}><b>{who}</b><code>{line}</code>{side && <span>{side}</span>}</li>)}</ol>
-  </section>
-}
-
 // ---------- Pricing ----------
-const MAKERS = ['All', ...new Set(OFFERED.map(m => m.maker))]
 function Pricing() {
-  const [maker, setMaker] = useState('All'), [find, setFind] = useState(''), [budget, setBudget] = useState('50'), [all, setAll] = useState(false)
-  const { data: dollars, isError } = useXlm(), section = useRef(), body = useRef(), text = find.trim().toLowerCase()
-  const list = OFFERED.filter(m => (maker === 'All' || m.maker === maker) && (m.name + ' ' + m.maker).toLowerCase().includes(text))
-  const fit = useFit(section, body, list.length, [maker, text, dollars]), shown = all ? list : list.slice(0, fit)
-  return <section className="wrap" id="pricing" ref={section}>
-    <div className="head"><h2>Pricing</h2><p>Per million tokens, paid only in XLM. {dollars ? `1 XLM is $${dollars.toFixed(3)} now.` : isError ? 'Can’t get the XLM price right now.' : ''}</p></div>
-    <div className="filters">
-      <label className="search"><span className="sr">Search models</span><input id="find" type="search" placeholder="Search models" autoComplete="off" value={find} onChange={e => setFind(e.target.value)} /></label>
-      <div className="chips" id="makers" role="group" aria-label="Maker">{MAKERS.map(m => <button key={m} type="button" aria-pressed={m === maker} onClick={() => { setMaker(m); setAll(false) }}>{m}</button>)}</div>
-      <label className="budget">With <input id="budget" inputMode="decimal" maxLength="7" value={budget} onChange={e => setBudget(tidy(e.target.value))} /> XLM</label>
-    </div>
+  const [budget, setBudget] = useState('50'), { data: dollars, isError } = useXlm()
+  return <section className="wrap" id="pricing">
+    <div className="head"><div><h2>Pricing</h2><p>Per million tokens. {dollars ? `1 XLM is $${dollars.toFixed(3)} now.` : isError ? 'Can’t get the XLM price right now.' : ''}</p></div>
+      <label className="budget">With <input id="budget" inputMode="decimal" maxLength="7" value={budget} onChange={e => setBudget(tidy(e.target.value))} /> XLM</label></div>
     <table><thead><tr><th scope="col">Model</th><th scope="col">Input</th><th scope="col">Output</th><th scope="col">You get about</th></tr></thead>
-      <tbody id="rows" ref={body}>{shown.map(m => <tr key={m.name}><td><code>{m.name}</code><small>{m.maker}</small></td><td>{price(m.input)}</td><td>{price(m.output)}</td><td>{dollars ? short(tokensFor(Number(budget) * dollars, m)) : '–'}</td></tr>)}</tbody></table>
-    {shown.length < list.length && <button className="pill plain small" id="more" onClick={() => setAll(true)}>Show all {list.length} models</button>}
-    {!list.length && <p className="note">No model with that name.</p>}
+      <tbody id="rows">{OFFERED.map(m => <tr key={m.name}><td><code>{m.name}</code><small>{m.maker}</small></td><td>{price(m.input)}</td><td>{price(m.output)}</td><td>{dollars ? short(tokensFor(Number(budget) * dollars, m)) : '–'}</td></tr>)}</tbody></table>
   </section>
-}
-/** How many rows fit, so the section stays one screen tall. It draws all of them, measures, and cuts before anyone sees it. */
-function useFit(section, body, count, changes) {
-  const [fit, setFit] = useState(Infinity), [size, setSize] = useState('')
-  useEffect(() => {
-    let width = innerWidth, tall = innerHeight
-    const look = () => { if (innerWidth !== width || Math.abs(innerHeight - tall) > 90) { width = innerWidth; tall = innerHeight; setSize(width + 'x' + tall) } } // ignores a phone's address bar
-    document.fonts.ready.then(() => setSize('fonts')); addEventListener('resize', look)
-    return () => removeEventListener('resize', look)
-  }, [])
-  useLayoutEffect(() => setFit(Infinity), [...changes, size])
-  useLayoutEffect(() => {
-    if (fit !== Infinity) return
-    const BUTTON = 56, rows = [...body.current.children]
-    let over = section.current.offsetHeight - innerHeight - 1, n = count
-    if (over > 0) for (over += BUTTON; n > 3 && over > 0;) over -= rows[--n].offsetHeight
-    if (n < count) setFit(n)
-  }, [fit, ...changes, size])
-  return fit
 }
