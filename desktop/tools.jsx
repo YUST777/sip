@@ -3,6 +3,7 @@ import { createContext, useContext, useEffect, useRef, useState } from 'react'
 import { both } from '../src/prices.js'
 import { Drop } from '../src/ui.jsx'
 import { readDiff } from './chats.js'
+import { dirOf } from './direction.js'
 import './parts.css'
 
 const short = (path = '', folder) => { const p = path.startsWith('/') || /^\w:/.test(path) ? path : '/' + path; return p.startsWith(folder) ? p.slice(folder.length + 1) || '.' : path }
@@ -42,7 +43,7 @@ export function Tool({ part, folder }) {
   const { toolName: tool, input, state, output } = part, failed = state === 'output-error', live = !failed && (state !== 'output-available' || !!part.preliminary)
   const [did, what] = words(part, live, folder), diff = output?.diff, lines = diff ? readDiff(diff) : [], rate = useContext(Rate)
   const price = tool === PAY && /^Paid ([\d.]+) XLM/.exec(output?.text ?? '')?.[1]
-  if (tool === 'todowrite' && input?.todos) return <ul className="todos">{input.todos.map((t, i) => <li key={i} className={t.status}>{t.content}</li>)}</ul>
+  if (tool === 'todowrite' && input?.todos) return <ul className="todos">{input.todos.map((t, i) => <li key={i} className={t.status} dir={dirOf(t.content)}>{t.content}</li>)}</ul>
   const out = failed ? part.errorText : output?.text
   return <details className={'tool' + (live ? ' live' : '') + (failed ? ' failed' : '') + (price ? ' paid' : '')} open={lines.length > 0 && lines.length <= 30 || undefined}>
     <summary><i className="dot" /><b>{failed ? 'Didn’t work' : did}</b><code>{what}</code>{lines.length > 0 && <span><ins>+{lines.filter(l => l.kind === 'add').length}</ins> <del>−{lines.filter(l => l.kind === 'del').length}</del></span>}{price && <span>{both(Number(price), rate)}</span>}</summary>
@@ -81,9 +82,9 @@ function Questions({ ask, answer }) {
   const [picks, setPicks] = useState(ask.questions.map(() => [])), [own, setOwn] = useState(ask.questions.map(() => ''))
   const put = (list, i, v) => list.map((x, k) => k === i ? v : x), all = picks.map((p, i) => own[i].trim() ? [...p, own[i].trim()] : p)
   return <form className="ask" onSubmit={e => { e.preventDefault(); answer(ask.id, all) }}>
-    {ask.questions.map((q, i) => <div key={i}><h3>{q.question}</h3>
-      <div className="chips">{q.options.map(o => <button key={o.label} type="button" title={o.description} aria-pressed={picks[i].includes(o.label)} onClick={() => setPicks(put(picks, i, picks[i].includes(o.label) ? picks[i].filter(x => x !== o.label) : q.multiple ? [...picks[i], o.label] : [o.label]))}>{o.label}</button>)}</div>
-      {q.custom !== false && <input className="text" aria-label="Your own answer" placeholder="Or write your own" value={own[i]} onChange={e => setOwn(put(own, i, e.target.value))} />}
+    {ask.questions.map((q, i) => <div key={i} dir={dirOf(q.question)}><h3>{q.question}</h3>
+      <div className="chips">{q.options.map(o => <button key={o.label} type="button" dir={dirOf(o.label)} title={o.description} aria-pressed={picks[i].includes(o.label)} onClick={() => setPicks(put(picks, i, picks[i].includes(o.label) ? picks[i].filter(x => x !== o.label) : q.multiple ? [...picks[i], o.label] : [o.label]))}>{o.label}</button>)}</div>
+      {q.custom !== false && <input className="text" dir={dirOf(own[i])} aria-label="Your own answer" placeholder="Or write your own" value={own[i]} onChange={e => setOwn(put(own, i, e.target.value))} />}
     </div>)}
     <p className="under"><button className="pill small" disabled={all.some(a => !a.length)}>Answer</button><button type="button" className="pill plain small" onClick={() => answer(ask.id, null)}>Skip</button></p>
   </form>

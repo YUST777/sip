@@ -1,12 +1,13 @@
 import { memo, useContext, useEffect, useLayoutEffect, useReducer, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { Chat as Talk, useChat } from '@ai-sdk/react'
-import { Streamdown } from 'streamdown'
+import { Streamdown, defaultRehypePlugins } from 'streamdown'
 import { OFFERED, both } from '../src/prices.js'
 import { Icon, Side, useSide } from '../src/side.jsx'
 import { sky } from '../src/sky.js'
 import { Canvas, Copy, drift } from '../src/ui.jsx'
 import { EMPTY, reduce, rootOf } from './chats.js'
+import { dirOf, direction } from './direction.js'
 import { toMessages, transport } from './talk.js'
 import { Ask, Rate, Tool, Working, seconds } from './tools.jsx'
 import '../src/style.css'
@@ -100,9 +101,9 @@ function Desk({ first, onLeave }) {
     <Side open={wide} toggle={toggle}>
       <nav aria-label="Start"><button className="row" disabled={!folder} data-tip={wide ? null : 'New chat'} onClick={() => pick(folder, null)}><Icon name="plus" /><span>New chat</span></button><button className="row" data-tip={wide ? null : 'Open a folder'} onClick={() => tried(addFolder())}><Icon name="folder" /><span>Open a folder</span></button></nav>
       <div className="chats">{folders.map(f => <div key={f}>
-        <h2 title={f}><button onClick={() => pick(f, null)}>{nameOf(f)}</button></h2>
+        <h2 title={f}><button dir="auto" onClick={() => pick(f, null)}>{nameOf(f)}</button></h2>
         {Object.values(state.chats).filter(c => c.directory === f && !c.parentID).sort((a, b) => b.time.updated - a.time.updated).map(c => <div key={c.id} className="chat" aria-current={c.id === chat || undefined}>
-          <button onClick={() => pick(f, c.id)}>{c.title.startsWith('New session') ? 'New chat' : c.title}</button>
+          <button dir={dirOf(c.title)} onClick={() => pick(f, c.id)}>{c.title.startsWith('New session') ? 'New chat' : c.title}</button>
           {waiting.has(c.id) ? <i className="dot wants" title="Waiting for you" /> : state.busy[c.id] ? <i className="dot" title="Working" /> : null}
           <button className="bin" aria-label={'Delete ' + c.title} onClick={() => { if (confirm('Delete this chat? You can’t get it back.')) tried(run('remove', f, c.id).then(() => { if (c.id === chat) setHere({ folder: f, chat: null }) })) }}><Icon name="bin" /></button>
         </div>)}
@@ -137,9 +138,9 @@ function Chat({ folder, talk, loading, state, title, cost, asks, inputs, oops, s
   const empty = !loading && !messages.length && !busy
   return <>
     {empty && <Canvas aria-hidden="true" draw={c => sky(c, .55, drift)} />}
-    {!empty && <header className="bar-top"><b>{title?.startsWith('New session') ? 'New chat' : title}</b><span>{nameOf(folder)}</span></header>}
+    {!empty && <header className="bar-top"><b dir={dirOf(title)}>{title?.startsWith('New session') ? 'New chat' : title}</b><span dir="auto">{nameOf(folder)}</span></header>}
     <div className="talkbox" ref={box} onScroll={e => { const b = e.currentTarget; low.current = b.scrollHeight - b.scrollTop - b.clientHeight < 60 }}>
-      {empty ? <div className="blank"><h1>What should we build?</h1><p className="lead">In {nameOf(folder)}</p></div> : <div className="column">
+      {empty ? <div className="blank"><h1>What should we build?</h1><p className="lead">In <bdi>{nameOf(folder)}</bdi></p></div> : <div className="column">
         {messages.map((m, i) => <Message key={m.id} message={m} folder={folder} live={!!busy && i === messages.length - 1} />)}
         {busy && !asks.length && <Working from={since.get(talk.id)} trouble={busy !== 'busy' && busy} />}
         {!busy && cost?.took > 0 && <p className="cost">Worked for {seconds(cost.took)}{cost.xlm > 0 && ', ' + both(cost.xlm, rate)}</p>}
@@ -154,10 +155,11 @@ function Chat({ folder, talk, loading, state, title, cost, asks, inputs, oops, s
 }
 
 const LINKS = { strong: 'strong', a: ({ node, ...rest }) => <a {...rest} target="_blank" />, pre: ({ node, children }) => <div className="code"><pre>{children}</pre><Copy className="copy-code" text={children?.props?.children ?? ''}>Copy</Copy></div>, img: ({ alt }) => <span>{alt}</span> }
+const MARKDOWN = [...Object.values(defaultRehypePlugins), direction]
 const Message = memo(function Message({ message: { role, parts, metadata }, folder, live }) {
-  if (role === 'user') return <p className="said">{parts.map(p => p.text).join('\n')}</p>
+  if (role === 'user') { const text = parts.map(p => p.text).join('\n'); return <p className="said" dir={dirOf(text)}>{text}</p> }
   return <>
-    {parts.map((p, i) => p.type === 'text' ? p.text.trim() && <Streamdown key={i} className="prose" components={LINKS} controls={false} isAnimating={live}>{p.text}</Streamdown> : p.type === 'dynamic-tool' ? <Tool key={p.toolCallId} part={p} folder={folder} /> : null)}
+    {parts.map((p, i) => p.type === 'text' ? p.text.trim() && <Streamdown key={i} className="prose" rehypePlugins={MARKDOWN} components={LINKS} controls={false} isAnimating={live}>{p.text}</Streamdown> : p.type === 'dynamic-tool' ? <Tool key={p.toolCallId} part={p} folder={folder} /> : null)}
     {metadata?.error && <p className={metadata.error === 'Stopped.' ? 'cost' : 'oops'}>{metadata.error}</p>}
   </>
 })
@@ -175,7 +177,7 @@ function Composer({ busy, send, stop }) {
     if (e.key === 'Tab' && e.shiftKey) { e.preventDefault(); const all = Object.keys(MODES); setMode(all[(all.indexOf(mode) + 1) % all.length]) }
   }
   return <form className="composer" onSubmit={go}>
-    <textarea aria-label="Message" placeholder="Ask for a change, or ask a question" rows={1} autoFocus value={text} onChange={e => setText(e.target.value)} onKeyDown={key} />
+    <textarea dir={dirOf(text)} aria-label="Message" placeholder="Ask for a change, or ask a question" rows={1} autoFocus value={text} onChange={e => setText(e.target.value)} onKeyDown={key} />
     <div>
       <select aria-label="Mode" title="Shift+Tab" value={mode} onChange={e => setMode(e.target.value)}>{Object.entries(MODES).map(([k, name]) => <option key={k} value={k}>{name}</option>)}</select>
       <select aria-label="Model" value={model} onChange={e => setModel(e.target.value)}>{OFFERED.map(m => <option key={m.name}>{m.name}</option>)}</select>
