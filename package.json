@@ -1,0 +1,77 @@
+{
+  "name": "sip",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Pay for AI per token, with XLM on Stellar.",
+  "license": "MIT",
+  "author": "YUST777",
+  "homepage": "https://sipx.pages.dev",
+  "repository": "github:YUST777/sip",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --port 4180 --strictPort",
+    "build": "vite build",
+    "test": "node --test src/*.test.js server/*.test.js desktop/*.test.js",
+    "server": "node --env-file=.env --env-file=../.env server/index.js",
+    "try": "node server/try.js",
+    "try:x402": "node server/try-x402.js",
+    "shop": "node --env-file=.env server/shop.js",
+    "desktop": "vite build desktop && electron .",
+    "pack": "vite build desktop && electron-builder --publish never"
+  },
+  "devDependencies": {
+    "@ai-sdk/react": "^4.0.206",
+    "@vitejs/plugin-react": "^6.3.1",
+    "ai": "^7.1.10",
+    "electron": "^45.8.1",
+    "electron-builder": "^26.18.0",
+    "streamdown": "^2.8.3",
+    "vite": "^8.4.4",
+    "wrangler": "^4.175.0"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "@stellar/freighter-api": "^6.0.1",
+    "@stellar/stellar-sdk": "^17.5.0",
+    "@tanstack/react-query": "^5.108.7",
+    "@tanstack/react-router": "^1.171.0",
+    "@x402/core": "^2.34.0",
+    "@x402/express": "^2.34.0",
+    "@x402/stellar": "^2.34.0",
+    "express": "^5.3.0",
+    "pg": "^8.23.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "undici": "^8.14.1",
+    "zod": "^4.6.7"
+  },
+  "main": "desktop/main.js",
+  "build": {
+    "appId": "dev.pages.sipx",
+    "productName": "Sip",
+    "asar": false,
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "desktop/*.{js,cjs,md,png}",
+      "!desktop/*.test.js",
+      "!desktop/vite.config.js",
+      "dist-desktop/**",
+      "src/api.js",
+      "src/prices.js",
+      "!node_modules"
+    ],
+    "linux": {
+      "target": "AppImage",
+      "category": "Development",
+      "icon": "desktop/icon.png",
+      "artifactName": "sip-linux.${ext}"
+    },
+    "win": {
+      "target": "nsis",
+      "icon": "desktop/icon.png",
+      "artifactName": "sip-windows.${ext}"
+    }
+  }
+}
