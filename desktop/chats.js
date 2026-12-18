@@ -29,3 +29,14 @@ export function readDiff(text = '') {
   }
   return lines
 }
+
+/** An API address as people read it: { place: 'sipx.pages.dev/image', asks: [['prompt', 'a cat on the moon']] }. */
+export function readUrl(text = '') {
+  try {
+    const u = new URL(text)
+    return { place: u.host + (u.pathname === '/' ? '' : u.pathname), asks: [...u.searchParams] }
+  } catch { return { place: text, asks: [] } }
+}
+
+/** The first picture link in what an API answered, or undefined. Only http and https, so nothing else loads. */
+export const pictureIn = text => /https?:\/\/[^\s"'<>\\]+\.(?:jpe?g|png|webp|gif|svg)(?=[\s"'<>\\]|$)/i.exec(text ?? '')?.[0]

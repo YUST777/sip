@@ -21,3 +21,7 @@ ins { color: #16754a; text-decoration: none } del { color: #b3261e; text-decorat
 .working b { font-weight: 500; color: var(--blue) } .working span { font-variant-numeric: tabular-nums }
 /* Right to left: Arabic letters must stay joined, and code inside a sentence still reads left to right */
 [dir=rtl], [dir=rtl] * { letter-spacing: 0 !important } .prose :not(pre) > code, .tool summary code { direction: ltr; unicode-bidi: isolate }
+
+/* What a pay card asks for, and the picture it bought */
+.money-ask .api { display: grid; gap: 8px; padding: 14px 18px; border-radius: 16px; background: #0f5793; overflow-wrap: anywhere } .money-ask .api b { font: 500 16px/1.4 "Geist Mono", monospace } .money-ask .api p { margin: 0; font-size: 16px; line-height: 1.5 } .money-ask .api span { display: block; font-size: 13px; color: #9fcbee } .money-ask .api pre { padding: 0; background: none }
+.bought { display: block; align-self: start; width: min(100%, 360px); margin: 10px 0 4px; border-radius: 20px; overflow: hidden; box-shadow: 0 18px 40px -26px rgba(8,72,122,.7); animation: up .4s var(--spring) } .bought img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; background: var(--pale) } .bought:hover img { transform: scale(1.02) } .bought img { transition: transform .3s var(--spring) } .still .bought { animation: none }
