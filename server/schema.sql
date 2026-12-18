@@ -12,3 +12,6 @@ create index if not exists usage_owner on usage (owner, at desc);
 create index if not exists usage_day on usage (at);
 create index if not exists usage_due on usage (key) where tx is null;
 create table if not exists locks (name text primary key, who text not null, until integer not null);
+-- The demo picture API (server/picture.js), not Sip: what it drew, for a day.
+create table if not exists pictures (id text primary key, type text not null, bytes blob not null, at integer not null);
+create index if not exists pictures_at on pictures (at);

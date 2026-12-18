@@ -4,7 +4,7 @@ import { check, openAiLines } from './cloud.js'
 
 test('agents can only open public names', () => {
   for (const bad of ['http://example.com', 'https://127.0.0.1/', 'https://[::1]/', 'https://2130706433/', 'https://localhost/', 'https://a.internal/', 'https://me:pw@example.com', 'https://example.com:8443/', 'nope']) assert.equal(check(bad), null, bad)
-  assert.ok(check('https://api.example.com/weather?city=Cairo'))
+  assert.ok(check('https://api.example.com/image?prompt=a+cat'))
 })
 test('Cloudflare’s last line turns into one that OpenAI tools know, however it is cut', async () => {
   const text = 'data: {"id":"a","model":"m","choices":[{"delta":{"content":"hé"}}],"p":"x"}\n\ndata: {"response":"","usage":{"prompt_tokens":3}}\n\ndata: [DONE]\n\n', bytes = new TextEncoder().encode(text)

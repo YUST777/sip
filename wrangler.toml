@@ -8,7 +8,7 @@ binding = "AI"
 
 [vars]
 GOOGLE_CLIENT_ID = "355851671252-700ckg12mbumbfd9jlpfec8hsvph72ig.apps.googleusercontent.com" # public. Empty means no Google sign-in.
-SHOP_ADDRESS = "GBZKJLOLTOSKD2T2VFPNTBXPA7ZYBBLQS3EE464WJRPZSXCMC5PIFWLL" # gets paid by the demo weather API
+SHOP_ADDRESS = "GBZKJLOLTOSKD2T2VFPNTBXPA7ZYBBLQS3EE464WJRPZSXCMC5PIFWLL" # gets paid by the demo picture API
 
 [[d1_databases]]
 binding = "DB"

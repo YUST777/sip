@@ -26,7 +26,7 @@ Settings are listed in `.env.example`. Never commit `.env`.
 - `cli/sip.js`: the `sip` command.
 - `public/docs/*.md`: the docs. `src/read.jsx` shows them at `/docs`, and the checks at `/proof`.
 - `contract/src/lib.rs`: the money. `deposit`, `withdraw`, `set_key`, `charge`, `free`.
-- `server/core.js`: requests, reserving, charging. `index.js` runs it on a computer, `cloud.js` on Cloudflare. `store.js` is the database. `bill.js` is the token price. `wallet.js` pays x402. `safe-fetch.js` stops agents from reaching private addresses. `weather.js` is a demo API that sells with x402.
+- `server/core.js`: requests, reserving, charging. `index.js` runs it on a computer, `cloud.js` on Cloudflare. `store.js` is the database. `bill.js` is the token price. `wallet.js` pays x402. `safe-fetch.js` stops agents from reaching private addresses. `picture.js` is a demo API that sells AI pictures with x402.
 - `src/chain.js`: every contract call, used by both the site and the server.
 - `functions/`: what Cloudflare runs. `api/` is Google accounts, the rest only points to `server/`.
 

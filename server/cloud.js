@@ -4,7 +4,8 @@ import { makeWallet } from './wallet.js'
 import { OFFERED } from '../src/prices.js'
 
 // Cloudflare gives 10,000 neurons a day for free, and 1,000 neurons are $0.011. We stop before that, so a busy day can't cost money.
-const CAPS = { output: 4000, everyone: .088, person: .03 }, MAX_REPLY = 200_000
+// 7,000 for answers, and 15 pictures of about 173 each in functions/image.js.
+const CAPS = { output: 4000, everyone: .077, person: .03 }, MAX_REPLY = 200_000
 
 /** Cloudflare ends a stream with its own kind of line. This makes it look like OpenAI's, so every tool understands it. */
 export function openAiLines() {

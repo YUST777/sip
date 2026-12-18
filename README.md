@@ -86,7 +86,7 @@ npx github:YUST777/sip --help
 
 ### Agents that pay
 
-As an MCP server, Sip gives agents a tool called `sip_pay_api`. It swaps XLM for USDC on Stellar's exchange, pays the API with x402, and charges your key in XLM. Try it on our demo API, real weather for 0.01 USDC: `sip pay "https://sipx.pages.dev/weather?city=Cairo"`.
+As an MCP server, Sip gives agents a tool called `sip_pay_api`. It swaps XLM for USDC on Stellar's exchange, pays the API with x402, and charges your key in XLM. Try it on our demo API, which draws a picture with AI for 0.01 USDC: `sip pay "https://sipx.pages.dev/image?prompt=a+cat+astronaut+on+the+moon"`. It answers with a link to the picture.
 
 ## On Stellar (testnet)
 
@@ -109,7 +109,7 @@ Not yet:
 - **The AI is free for us, so it has a daily cap.** The public server uses open models on Cloudflare Workers AI. When the day's share is used up, it says so and starts again at 00:00 UTC. Before charging real money, we need to clear with Cloudflare that this is allowed.
 - **`npm run demo` uses a practice AI** that always says the same thing. Set `AI_URL` and `AI_KEY` for real answers. Everything else in the demo is real.
 - **You trust the server's token count.** The contract stops it from going over your limit, not from counting wrong below it. The counts are public in every charge, so a wrong one can be seen.
-- **The weather API** (`server/weather.js`) is our own demo seller. Its weather is real, and it uses the public x402.org facilitator.
+- **The picture API** (`server/picture.js`) is our own demo seller. FLUX.1 schnell on Workers AI draws the pictures, 15 a day, and the public x402.org facilitator settles the payments. Pictures stay for a day.
 - **The app in the page** on the site is a demo. It uses the app's real parts with made-up answers, and nothing is paid.
 - **Test wallets are kept for you.** You sign in with Google, and the account gets one wallet. If Sip makes it, we keep its secret, encrypted, so it opens on any computer. That is only OK for test money. With Varial, you hold it yourself.
 - **Sip earns nothing yet.** Prices are what Cloudflare lists, with nothing added.
@@ -127,11 +127,11 @@ Not yet:
 
 ```
 contract/    the Soroban contract
-server/      pay per token, the MCP server, x402 payments, the demo weather API
+server/      pay per token, the MCP server, x402 payments, the demo picture API
 src/         the site and the dashboard
 cli/         the command line
 public/docs/ the docs, also on sipx.pages.dev/docs
-functions/   what runs on Cloudflare: accounts, the server, the weather API
+functions/   what runs on Cloudflare: accounts, the server, the picture API
 desktop/     the desktop app
 docs/        the pictures on this page
 ```
@@ -149,10 +149,10 @@ npx github:YUST777/sip wallet
 npx github:YUST777/sip deposit 10
 npx github:YUST777/sip key new me --limit 2
 npx github:YUST777/sip ask "What is a smart contract, in one sentence?" --receipt
-npx github:YUST777/sip pay "https://sipx.pages.dev/weather?city=Cairo"
+npx github:YUST777/sip pay "https://sipx.pages.dev/image?prompt=a+cat+astronaut+on+the+moon"
 ```
 
-The last two use the live server. The first is a real AI model, the second buys from an API with x402.
+The last two use the live server. The first is a real AI model. The second buys a picture from an API with x402, and gives you its link.
 
 ### All of it on your computer
 

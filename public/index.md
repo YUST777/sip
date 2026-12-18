@@ -13,7 +13,7 @@ Status: testnet only, test money only. Made for the Stellar Hacks: Full Orbit ha
 - Everything on your own computer, with no account and no AI key: `npm install && npm run demo`. It deploys its own contract and makes real testnet payments. The answers come from a practice AI.
 - From a terminal, with real AI answers and no account: `npx github:YUST777/sip wallet`, then `deposit 10`, `key new me --limit 2`, `ask "Hello" --receipt`. Add `--json` for JSON.
 - OpenAI-style API: `https://sipx.pages.dev/v1`. MCP: `https://sipx.pages.dev/mcp`. Both take a Sip key as a Bearer token.
-- Demo API that sells with x402 on testnet, 0.01 USDC: `https://sipx.pages.dev/weather?city=Cairo`
+- Demo API that sells AI pictures with x402 on testnet, 0.01 USDC each: `https://sipx.pages.dev/image?prompt=a+cat+astronaut+on+the+moon`
 
 ## Docs
 

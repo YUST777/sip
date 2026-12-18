@@ -75,7 +75,7 @@ function Live() {
 }
 
 // ---------- Agents ----------
-const BOUGHT = [['Asked another AI', .2], ['Translated 40 pages', 1.5], ['Weather in Cairo', .1]]
+const BOUGHT = [['Asked another AI', .2], ['Translated 40 pages', 1.5], ['A picture of a cat on the moon', .1]]
 function Agents() {
   const list = useRef(), step = useSteps(list, [0, 350, 650, 350, 650, 350, 650]) // a row, then its price, and again
   const left = BOUGHT.reduce((sum, [, n], i) => step > i * 2 + 1 ? sum - n : sum, 20)

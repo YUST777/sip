@@ -40,7 +40,7 @@ beforeEach(() => {
 })
 const send = async (path, body) => { const r = await sip.handle(new Request('https://sip.test' + path, { method: 'POST', headers: { authorization: 'Bearer ' + SECRET }, body: JSON.stringify(body) })); return { status: r.status, text: await r.text() } }
 const chat = more => send('/v1/chat/completions', { model: 'gpt-oss-120b', messages: [{ role: 'user', content: 'hello' }], ...more })
-const pay = more => send('/v1/pay', { url: 'https://api.test/weather', ...more })
+const pay = more => send('/v1/pay', { url: 'https://api.test/image', ...more })
 const PRICE = Math.ceil((1000 * .35 + 500 * .75) / 1e6 / .1 * XLM)
 
 test('an answer is charged once, for its tokens, streamed or not', async () => {
@@ -51,7 +51,7 @@ test('an answer is charged once, for its tokens, streamed or not', async () => {
 })
 test('when Stellar is down the bill waits, and is charged once later', async () => {
   stellar.down = true; await chat(); await sip.settle(); await chat(); await sip.settle(); assert.equal(charges.length, 0)
-  const { text } = await send('/v1/pay', { url: 'https://api.test/weather', max_xlm: .1 }); assert.match(text, /max_xlm/)
+  const { text } = await send('/v1/pay', { url: 'https://api.test/image', max_xlm: .1 }); assert.match(text, /max_xlm/)
   stellar.down = false; db.all('update keys set wait = 0'); await sip.settle()
   assert.deepEqual(charges, [{ amount: 2 * PRICE, read: 2000, written: 1000 }])
 })

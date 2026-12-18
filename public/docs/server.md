@@ -18,7 +18,7 @@ Copy `.env.example` to `.env` and fill it in.
 | `AI_URL` | The full address of an OpenAI-style chat API |
 | `AI_KEY` | Your key for it |
 | `SIP_OWN_AI` | `1` uses the models in the `OWN` list in `src/prices.js`. Put your provider's names and prices there |
-| `SHOP_ADDRESS`, `SIP_LOCAL_SHOP` | Optional. The demo weather shop that sells with x402 |
+| `SHOP_ADDRESS`, `SIP_LOCAL_SHOP` | Optional. The demo picture shop that sells with x402 |
 
 ```bash
 node --env-file=.env server/index.js

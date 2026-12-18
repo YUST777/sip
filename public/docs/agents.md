@@ -32,10 +32,10 @@ An API that fails and takes no payment costs nothing.
 
 ## Try it
 
-Our demo API sells real weather for 0.01 USDC. Any x402 client on Stellar testnet can buy it.
+Our demo API draws a picture with AI for 0.01 USDC, and answers with a link to it. Any x402 client on Stellar testnet can buy one.
 
 ```bash
-sip pay "https://sipx.pages.dev/weather?city=Cairo"
+sip pay "https://sipx.pages.dev/image?prompt=a+cat+astronaut+on+the+moon"
 ```
 
 ## Reading this site

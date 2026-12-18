@@ -1,5 +1,5 @@
 // All of Sip with one command and nothing to set up: npm run demo
-// It makes new testnet wallets, deploys its own copy of the contract, and starts the server, the weather shop and the dashboard.
+// It makes new testnet wallets, deploys its own copy of the contract, and starts the server, the picture shop and the dashboard.
 // Then it pays, reaches a limit and withdraws, for real on Stellar testnet. With --check it stops after that.
 // Without an AI key the answers come from practice-ai.js. For real ones, set AI_URL and AI_KEY to an OpenAI-style API with the models in src/prices.js.
 import { spawn } from 'node:child_process'
@@ -43,7 +43,7 @@ async function up(url) { for (let i = 0; i < 60; i++) { if (await fetch(url).cat
 try {
   console.log('\n1. New wallets and a new contract on Stellar testnet')
   const [operator, seller] = await Promise.all([newWallet(), newWallet()])
-  await send(seller, Operation.changeTrust({ asset: USDC }), false) // so the weather shop can be paid
+  await send(seller, Operation.changeTrust({ asset: USDC }), false) // so the picture shop can be paid
   const wasmHash = await send(operator, Operation.uploadContractWasm({ wasm: readFileSync(new URL('../contract/sip.wasm', import.meta.url)) }))
   // 12 ledgers are about a minute to charge what a key used before it was turned off. Our own contract gives 84.
   const address = a => nativeToScVal(a, { type: 'address' })
@@ -56,13 +56,13 @@ try {
   const env = { SIP_CONTRACT: contract, SIP_LOCAL_SHOP: at(PORT.shop), SIP_URL: at(PORT.server), SHOP_URL: at(PORT.shop) }
   run('server/shop.js', { SHOP_ADDRESS: seller.publicKey(), SHOP_PORT: PORT.shop })
   run('server/index.js', { ...env, SIP_SERVER_SECRET: operator.secret(), PORT: PORT.server, AI_URL: practice ? at(PORT.ai) : AI_URL, AI_KEY: practice ? 'practice' : AI_KEY, SIP_CHARGE_EVERY: 5000, SIP_USAGE_FILE: ':memory:' })
-  await Promise.all([up(at(PORT.server) + '/v1/models'), up(at(PORT.shop) + '/weather')])
+  await Promise.all([up(at(PORT.server) + '/v1/models'), up(at(PORT.shop) + '/image')])
 
   console.log('\n3. Pay per token: deposit, key, answer, limit, charge, withdraw')
   if (await run('server/try.js', env)) throw new Error('The pay per token check failed.')
   console.log('\n4. An agent buys from an API with x402')
   const bought = !await run('server/try-x402.js', { ...env, ...(practice && { SIP_PRACTICE: '1' }) })
-  if (!bought) console.log('The x402 check failed. It needs x402.org, open-meteo.com and USDC for sale on the testnet exchange. The steps above don’t.')
+  if (!bought) console.log('The x402 check failed. It needs x402.org and USDC for sale on the testnet exchange. The steps above don’t.')
 
   console.log('\n5. The same from the command line')
   const home = mkdtempSync(join(tmpdir(), 'sip-')), cli = args => run('cli/sip.js', { ...env, SIP_HOME: home }, args)
