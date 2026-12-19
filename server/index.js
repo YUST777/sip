@@ -11,7 +11,7 @@ import { makeWallet } from './wallet.js'
 
 setDefaultAutoSelectFamilyAttemptTimeout(3000) // Node gives up on an address after 250 ms, too short for far away servers
 
-const { env } = process, AI = env.AI_URL || 'https://modelflare.dev/v1/chat/completions', AI_KEY = env.AI_KEY || env.api // any OpenAI-style address
+const { env } = process, AI = env.AI_URL, AI_KEY = env.AI_KEY || env.api // any OpenAI-style address
 const PORT = Number(env.PORT ?? 4181), CHARGE_EVERY = Number(env.SIP_CHARGE_EVERY ?? 60_000), LOCAL_SHOP = env.SIP_LOCAL_SHOP // the one local address agents may pay, for the demo
 
 export function openFile(path) {
@@ -23,7 +23,7 @@ export function openFile(path) {
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  for (const [name, value] of [['SIP_SERVER_SECRET', env.SIP_SERVER_SECRET], ['AI_KEY', AI_KEY]]) if (!value) { console.error(`Missing ${name} in .env`); process.exit(1) }
+  for (const [name, value] of [['SIP_SERVER_SECRET', env.SIP_SERVER_SECRET], ['AI_URL', AI], ['AI_KEY', AI_KEY]]) if (!value) { console.error(`Missing ${name} in .env`); process.exit(1) }
   const working = new Set()
   const sip = makeSip({
     db: openFile(env.SIP_USAGE_FILE ?? fileURLToPath(new URL('./sip.db', import.meta.url))), wallet: makeWallet(env.SIP_SERVER_SECRET),

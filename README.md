@@ -38,7 +38,7 @@ The last one prints the answer, its tokens, and the Stellar transaction that pai
 | ![The desktop app asking to continue with Google](docs/screenshots/app-signin.webp)<br>**The desktop app.** Sign in with Google here too. | ![Browser page with a code to compare and a spending limit](docs/screenshots/approve.webp)<br>**Say yes once.** Same code in the app and the browser. You pick the limit. |
 | ![The app asks before changing weather.js and shows the change](docs/screenshots/app-edit.webp)<br>**It asks first.** You see the change before it touches your file. | ![The finished edit with its cost under the answer](docs/screenshots/app-edited.webp)<br>**Then it works.** The time and the cost are under every answer. |
 | ![A blue card asks to pay an API, up to 0.12 USDC](docs/screenshots/app-pay.webp)<br>**It asks before it pays.** An API wants money? You decide. | ![The API was paid 0.01 USDC and answered with the weather in Cairo](docs/screenshots/app-paid.webp)<br>**Paid.** One real x402 payment on Stellar testnet, and the weather is in the chat. |
-| ![A chat in Arabic, written from right to left](docs/screenshots/app-arabic.webp)<br>**Any language.** Arabic, Hebrew and others read from right to left. | ![Payments page with the Sip balance, the wallet and the history](docs/screenshots/payments.webp)<br>**Take it back.** Withdraw what you didn't use, a few minutes after you turn your keys off. |
+| ![Payments page with the Sip balance, the wallet and the history](docs/screenshots/payments.webp)<br>**Take it back.** Withdraw what you didn't use, a few minutes after you turn your keys off. | |
 
 ![Sip on a phone: the website, the balance and the keys](docs/screenshots/phones.webp)
 
@@ -114,32 +114,6 @@ An agent gets a key instead of a wallet, and three MCP tools paid from it:
 Sip bought this one with x402, for *a cat astronaut on the moon, pixel art*:
 
 <img src="docs/proof/bought-cat.webp" alt="A pixel art cat astronaut on the moon, bought by Sip with x402" width="360">
-
-## Models and prices
-
-Dollars per million tokens. Sip adds nothing on top. Any tool that speaks the OpenAI API can use them.
-
-**The public server** at `https://sipx.pages.dev/v1` has 7 open models on Cloudflare Workers AI, at Cloudflare's price:
-
-| Model | Made by | Reading | Writing |
-|---|---|---|---|
-| gpt-oss-120b | OpenAI | $0.35 | $0.75 |
-| gpt-oss-20b | OpenAI | $0.20 | $0.30 |
-| gemma-4-26b | Google | $0.10 | $0.30 |
-| glm-4.7-flash | Z.ai | $0.06 | $0.40 |
-| llama-4-scout | Meta | $0.27 | $0.85 |
-| llama-3.2-3b | Meta | $0.051 | $0.335 |
-| granite-4-micro | IBM | $0.017 | $0.112 |
-
-**Your own server with [Modelflare](https://modelflare.dev)**, and your own Modelflare key, gets GPT for a small part of the official price. These are Modelflare's top-up prices from its public price list on 19 Dec 2026, and the `OWN` list in `src/prices.js`:
-
-| Model | Reading | Writing | Official price (read / write) |
-|---|---|---|---|
-| gpt-6.1-terra | $0.015 | $0.075 | $1 / $5 |
-| gpt-6.2-sol | $0.03 | $0.15 | $2 / $10 |
-| gpt-6.3-astra | $0.12 | $0.60 | $8 / $40 |
-
-A token the AI has seen before costs 5% of a new one.
 
 ## On Stellar (testnet)
 
@@ -273,7 +247,7 @@ A coding agent with Sip paying for it. [Download it](https://github.com/YUST777/
 - It asks before it changes a file, runs a command or pays, and shows you what it will do.
 - **Pay cards in words.** Before it pays an API, you see where the money goes and what it asks for, like *prompt: a cat on the moon*, not a link full of `%20`.
 - **You see what it bought.** When an API answers with a picture, the picture shows in the chat, under the payment.
-- Every answer shows how long it took and what it cost. Arabic, Hebrew and other right-to-left languages read the right way.
+- Every answer shows how long it took and what it cost.
 
 It needs [OpenCode](https://opencode.ai). It keeps its own OpenCode settings and doesn't touch yours. **Continue with Google** opens the site in your browser. The app makes its own key, and the site only gets the key's hash for you to approve. You can also paste a key.
 
