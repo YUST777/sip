@@ -194,6 +194,13 @@ node --env-file=.env server/index.js
 
 ### The desktop app
 
+A coding agent with Sip paying for it. [Download it](https://github.com/YUST777/sip/releases/latest) for Linux or Windows. Version 0.1.4:
+
+- It asks before it changes a file, runs a command or pays, and shows you what it will do.
+- **Pay cards in words.** Before it pays an API, you see where the money goes and what it asks for, like *prompt: a cat on the moon*, not a link full of `%20`.
+- **You see what it bought.** When an API answers with a picture, the picture shows in the chat, under the payment.
+- Every answer shows how long it took and what it cost. Arabic, Hebrew and other right-to-left languages read the right way.
+
 It needs [OpenCode](https://opencode.ai). It keeps its own OpenCode settings and doesn't touch yours. **Continue with Google** opens the site in your browser. The app makes its own key, and the site only gets the key's hash for you to approve. You can also paste a key.
 
 ```bash

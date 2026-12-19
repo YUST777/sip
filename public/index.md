@@ -10,7 +10,7 @@ Status: testnet only, test money only. Made for the Stellar Hacks: Full Orbit ha
 
 - [Website](https://sipx.pages.dev): wallets, keys, deposits and withdrawals work here, on testnet. Sign in with Google.
 - [Video](https://youtu.be/uh4jXErSjfg): two minutes, the whole thing working.
-- [Desktop app](https://github.com/YUST777/sip/releases/latest): Linux and Windows.
+- [Desktop app](https://github.com/YUST777/sip/releases/latest): Linux and Windows. Version 0.1.4 shows each API payment in words before it pays, and shows the picture an API sold in the chat.
 - Everything on your own computer, with no account and no AI key: `npm install && npm run demo`. It deploys its own contract and makes real testnet payments. The answers come from a practice AI.
 - From a terminal, with real AI answers and no account: `npx github:YUST777/sip wallet`, then `deposit 10`, `key new me --limit 2`, `ask "Hello" --receipt`. Add `--json` for JSON.
 - OpenAI-style API: `https://sipx.pages.dev/v1`. MCP: `https://sipx.pages.dev/mcp`. Both take a Sip key as a Bearer token.
