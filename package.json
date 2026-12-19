@@ -1,6 +1,6 @@
 {
   "name": "sip",
-  "version": "0.1.3",
+  "version": "0.1.4",
   "private": true,
   "description": "Pay for AI per token, with XLM on Stellar.",
   "license": "MIT",
