@@ -1,0 +1,64 @@
+<!doctype html><html><head><meta charset="utf-8">
+<!-- Draws docs/art/map.webp, how Sip fits together. Open in a browser and take a 1600x900 screenshot. -->
+<link href="https://fonts.googleapis.com/css2?family=Funnel+Display:wght@600&family=Geist:wght@500;600&display=block" rel="stylesheet">
+<style>body { margin: 0; background: #ff00ff } canvas { display: block }</style></head><body><canvas id="c"></canvas><script>
+// How Sip fits together, on Sip's sky: who holds the money, who counts, who pays.
+const W = 1600, H = 900, c = document.getElementById('c'), g = c.getContext('2d'); c.width = W; c.height = H
+const ICON = {
+  wallet: ['............','.oooooooooo.','.o########o.','.o########o.','.o#####oooo.','.o#####o++o.','.o#####oooo.','.o########o.','.o########o.','.oooooooooo.','............','............'],
+  contract: ['.....##.....','...######...','.##########.','.####oo####.','.###o..o###.','.###o..o###.','.##oooooo##.','.##oo##oo##.','..#oooooo#..','...######...','....####....','.....##.....'],
+  agent: ['.....oo.....','.....##.....','..oooooooo..','..o######o..','..o#o##o#o..','..o######o..','..o#oooo#o..','..oooooooo..','...+####+...','..++####++..','....#..#....','...##..##...'],
+  server: ['............','.oooooooooo.','.o########o.','.o#+######o.','.oooooooooo.','.o########o.','.o#+######o.','.oooooooooo.','.o########o.','.o#+######o.','.oooooooooo.','............'],
+  ai: ['............','....oooo....','..oo####oo..','.o##+##+##o.','.o########o.','o##########o','o###oooo###o','.o########o.','.o##+##+##o.','..oo####oo..','....oooo....','............'],
+  api: ['............','oooooooooooo','o##########o','oooooooooooo','o.++.++.++.o','o..........o','o.++++.+++.o','o..........o','o.+++.++++.o','o..........o','oooooooooooo','............'],
+}
+const NODES = {
+  wallet: { x: 60, y: 250, t: 'Your wallet', s: 'Puts XLM in, takes the rest back' },
+  contract: { x: 630, y: 250, t: 'Sip contract', s: 'Holds the XLM. Stops each key at its limit', strong: 1 },
+  api: { x: 1200, y: 250, t: 'Paid APIs', s: 'Paid in USDC with x402' },
+  agent: { x: 60, y: 620, t: 'Your agent', s: 'Claude Code, OpenCode, the Sip app or the terminal' },
+  server: { x: 630, y: 620, t: 'Sip server', s: 'Counts tokens and asks the contract to charge' },
+  ai: { x: 1200, y: 620, t: 'AI models', s: '7 models on Cloudflare, at their own price' },
+}
+const BW = 340, BH = 170
+Promise.all([document.fonts.load('600 40px "Funnel Display"'), document.fonts.load('600 22px Geist')]).then(() => {
+  const sky = g.createLinearGradient(0, 0, 0, H); sky.addColorStop(0, '#1569ae'); sky.addColorStop(1, '#2f93e4'); g.fillStyle = sky; g.fillRect(0, 0, W, H)
+  let seed = 5; const rand = () => (seed = seed * 16807 % 2147483647) / 2147483647
+  g.fillStyle = 'rgba(255,255,255,.16)'
+  for (let y = 30; y < H; y += 74) for (let x = (y / 74 % 2) * 37 + 20; x < W; x += 74) { g.beginPath(); g.moveTo(x, y - 9); g.quadraticCurveTo(x + 7, y + 1, x, y + 6); g.quadraticCurveTo(x - 7, y + 1, x, y - 9); g.fill() }
+  for (let y = 0; y < H; y += 16) for (let x = 0; x < W; x += 16) { const t = Math.max(0, (y / H - .55) / .45) ** 2, r = rand(); if (r < t * .55) { g.fillStyle = ['#ffffff', '#dff1fd', '#c4e3fa', '#8cc4f0'][Math.floor(r * 13) % 4]; g.globalAlpha = .35 + t * .6; g.fillRect(x, y, 16, 16) } }
+  g.globalAlpha = 1
+  g.fillStyle = '#fff'; g.font = '600 46px "Funnel Display"'; g.letterSpacing = '-1.4px'; g.fillText('How Sip fits together', 60, 100)
+  g.font = '500 24px Geist'; g.letterSpacing = '0px'; g.fillStyle = '#dff1fd'; g.fillText('Money only moves through the contract. The server can count, but it can’t go past a limit.', 60, 146)
+  const mid = n => [NODES[n].x + BW / 2, NODES[n].y + BH / 2]
+  // Arrows first, so cards sit on top
+  arrow([400, 315], [630, 315], 'XLM in')
+  arrow([630, 375], [400, 375], 'What’s left, back out', 0, 1)
+  arrow([400, 705], [630, 705], 'Asks, with its key')
+  arrow([970, 680], [1200, 680], 'The question')
+  arrow([1200, 740], [970, 740], 'The answer and its tokens', 0, 1)
+  arrow([800, 620], [800, 420], 'charge(key, total, tokens read, tokens written)', 'v')
+  arrow([940, 620], [1230, 420], 'Pays the API in USDC, then charges the key in XLM', 'd')
+  for (const [n, d] of Object.entries(NODES)) card(n, d)
+  document.title = 'done'
+})
+function card(n, d) {
+  g.save(); g.shadowColor = 'rgba(4,32,46,.4)'; g.shadowBlur = 40; g.shadowOffsetY = 16; g.beginPath(); g.roundRect(d.x, d.y, BW, BH, 26); g.fillStyle = '#fff'; g.fill(); g.restore()
+  if (d.strong) { g.beginPath(); g.roundRect(d.x - 5, d.y - 5, BW + 10, BH + 10, 30); g.strokeStyle = '#ffd24a'; g.lineWidth = 5; g.stroke() }
+  const C = 8, ox = d.x + 26, oy = d.y + 26
+  ICON[n].forEach((row, y) => [...row].forEach((ch, x) => { if (ch !== '.') { g.fillStyle = ch === 'o' ? '#04202e' : ch === '#' ? '#1e7fd0' : '#8cc4f0'; g.fillRect(ox + x * C, oy + y * C, C, C) } }))
+  g.fillStyle = '#04202e'; g.font = '600 32px "Funnel Display"'; g.letterSpacing = '-.8px'; g.fillText(d.t, d.x + 140, d.y + 66)
+  g.font = '500 20px Geist'; g.letterSpacing = '0px'; g.fillStyle = '#4a6473'; wrap(d.s, BW - 160).forEach((l, i) => g.fillText(l, d.x + 140, d.y + 100 + i * 26))
+}
+function arrow(a, b, label, dir, below) {
+  g.strokeStyle = '#fff'; g.fillStyle = '#fff'; g.lineWidth = 4; g.setLineDash([]); g.beginPath(); g.moveTo(...a); g.lineTo(...b); g.stroke()
+  const ang = Math.atan2(b[1] - a[1], b[0] - a[0]); g.beginPath(); g.moveTo(...b); g.lineTo(b[0] - 18 * Math.cos(ang - .45), b[1] - 18 * Math.sin(ang - .45)); g.lineTo(b[0] - 18 * Math.cos(ang + .45), b[1] - 18 * Math.sin(ang + .45)); g.fill()
+  g.font = '600 18px Geist'; const lines = wrap(label, dir === 'v' ? 170 : dir === 'd' ? 230 : 190), w = Math.max(...lines.map(l => g.measureText(l).width)) + 24, h = 14 + lines.length * 24
+  let mx = (a[0] + b[0]) / 2 - w / 2, my = (a[1] + b[1]) / 2 - h - 8
+  if (below) my = (a[1] + b[1]) / 2 + 12
+  if (dir === 'v') { mx = a[0] - w - 16; my = (a[1] + b[1]) / 2 - h / 2 }
+  if (dir === 'd') { mx = (a[0] + b[0]) / 2 + 20; my = (a[1] + b[1]) / 2 - h / 2 + 10 }
+  g.beginPath(); g.roundRect(mx, my, w, h, 14); g.fillStyle = '#04202e'; g.fill(); g.fillStyle = '#fff'; lines.forEach((l, i) => g.fillText(l, mx + 12, my + 26 + i * 24))
+}
+function wrap(text, most) { const out = []; let line = ''; for (const w of text.split(' ')) { const t = line ? line + ' ' + w : w; if (g.measureText(t).width > most && line) { out.push(line); line = w } else line = t } out.push(line); return out }
+</script></body></html>
