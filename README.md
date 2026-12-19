@@ -2,9 +2,16 @@
 
 **Pay for AI per token, with XLM on Stellar.** Put some in, get a key with a hard limit, use it in your coding agent. Take back what's left.
 
-[Open Sip](https://sipx.pages.dev) · [Watch the video](https://youtu.be/uh4jXErSjfg) · [Download for Linux](https://github.com/YUST777/sip/releases/latest/download/sip-linux.AppImage) · [Download for Windows](https://github.com/YUST777/sip/releases/latest/download/sip-windows.exe) · [Contract](https://stellar.expert/explorer/testnet/contract/CDXQHUETRFZOBWRXBBSKKHWIY2J3MFD45FLIMJVNMZ4IUKIRVXJ6E656)
+[Open Sip](https://sipx.pages.dev) · [Watch the video](https://youtu.be/uh4jXErSjfg) · [Download for Linux](https://github.com/YUST777/sip/releases/latest/download/sip-linux.AppImage) · [Download for Windows](https://github.com/YUST777/sip/releases/latest/download/sip-windows.exe) · [Contract](https://stellar.expert/explorer/testnet/contract/CDXQHUETRFZOBWRXBBSKKHWIY2J3MFD45FLIMJVNMZ4IUKIRVXJ6E656) · [For AI agents](https://sipx.pages.dev/index.md)
 
 Made for the Stellar Hacks: Full Orbit hackathon. It runs on testnet, so all money here is test money.
+
+**In 30 seconds**
+
+- **What:** AI API keys with a hard spending limit. A Soroban contract holds the money and enforces the limit, not our server.
+- **Who:** developers with coding agents, and agents that need to pay for APIs.
+- **Works today:** in Claude Code, OpenCode, our desktop app and the terminal, with 7 AI models and x402 payments.
+- **Proof:** every charge is a transaction on Stellar testnet. You can try it in two minutes, with no account.
 
 **Try it from a terminal,** with no account and real AI answers:
 
@@ -39,6 +46,8 @@ The last one prints the answer, its tokens, and the Stellar transaction that pai
 
 ## Who it's for
 
+![For people with agents, and agents that pay](docs/art/who.webp)
+
 - **People who code with an AI a few times a week.** A $20 plan is too much for them, and most AI companies want a card.
 - **People who let agents run alone.** They want a number the agent can't go past, even if it goes wild.
 - **Agents that need paid APIs.** One key pays for the AI and for x402 APIs, so nobody gives an agent a wallet.
@@ -55,6 +64,8 @@ The last one prints the answer, its tokens, and the Stellar transaction that pai
 
 ## Why
 
+![The contract holds the money and enforces the limit](docs/art/why.webp)
+
 - **No monthly plan.** A question costs a fraction of a cent, so you pay a fraction of a cent.
 - **A limit that holds.** It lives in the contract, not in a setting. An agent that goes wild stops at the limit.
 - **Your wallet holds the way out.** Only it can withdraw. The server can only charge a key, and never past its limit. Nobody can skip the bill either: money promised to a key stays until about 7 minutes after the key is off. Bring Varial (it was called Freighter) to hold that wallet yourself: for test wallets made with Google sign-in, Sip keeps a copy.
@@ -66,6 +77,8 @@ The last one prints the answer, its tokens, and the Stellar transaction that pai
 2. `set_key` makes a key with a limit. The chain only sees the key's SHA-256 hash.
 3. You send requests with the key. The Sip server counts the tokens and calls `charge` after each answer, and the contract refuses anything above the limit. The token counts are in the event, so everyone can check the price.
 4. Turn the key off. After 84 ledgers, about 7 minutes, its last charges are in and you `withdraw` the rest.
+
+![How Sip fits together: your wallet, the Sip contract, paid APIs, your agent, the Sip server and the AI models](docs/art/map.webp)
 
 ### Use it in
 
@@ -86,9 +99,51 @@ npx github:YUST777/sip --help
 
 ### Agents that pay
 
-As an MCP server, Sip gives agents a tool called `sip_pay_api`. It swaps XLM for USDC on Stellar's exchange, pays the API with x402, and charges your key in XLM. Try it on our demo API, which draws a picture with AI for 0.01 USDC: `sip pay "https://sipx.pages.dev/image?prompt=a+cat+astronaut+on+the+moon"`. It answers with a link to the picture.
+![Agents pay APIs with x402, up to their key's limit](docs/art/agents.webp)
+
+An agent gets a key instead of a wallet, and three MCP tools paid from it:
+
+| Tool | What it does |
+|---|---|
+| `sip_balance` | How much the key can still spend |
+| `sip_ask_ai` | Ask another AI model one question |
+| `sip_pay_api` | Call a web API. If it answers 402 Payment Required, Sip pays it with x402 on Stellar and returns the result. Free APIs cost nothing. |
+
+`sip_pay_api` swaps XLM for USDC on Stellar's exchange, pays the API with x402, and charges your key in XLM. Try it on our demo API, which draws a picture with AI for 0.01 USDC: `sip pay "https://sipx.pages.dev/image?prompt=a+cat+astronaut+on+the+moon"`. It answers with a link to the picture. If the API breaks before it answers, the money goes back to the key.
+
+Sip bought this one with x402, for *a cat astronaut on the moon, pixel art*:
+
+<img src="docs/proof/bought-cat.webp" alt="A pixel art cat astronaut on the moon, bought by Sip with x402" width="360">
+
+## Models and prices
+
+Dollars per million tokens. Sip adds nothing on top. Any tool that speaks the OpenAI API can use them.
+
+**The public server** at `https://sipx.pages.dev/v1` has 7 open models on Cloudflare Workers AI, at Cloudflare's price:
+
+| Model | Made by | Reading | Writing |
+|---|---|---|---|
+| gpt-oss-120b | OpenAI | $0.35 | $0.75 |
+| gpt-oss-20b | OpenAI | $0.20 | $0.30 |
+| gemma-4-26b | Google | $0.10 | $0.30 |
+| glm-4.7-flash | Z.ai | $0.06 | $0.40 |
+| llama-4-scout | Meta | $0.27 | $0.85 |
+| llama-3.2-3b | Meta | $0.051 | $0.335 |
+| granite-4-micro | IBM | $0.017 | $0.112 |
+
+**Your own server with [Modelflare](https://modelflare.dev)**, and your own Modelflare key, gets GPT for a small part of the official price. These are Modelflare's top-up prices from its public price list on 19 Dec 2026, and the `OWN` list in `src/prices.js`:
+
+| Model | Reading | Writing | Official price (read / write) |
+|---|---|---|---|
+| gpt-6.1-terra | $0.015 | $0.075 | $1 / $5 |
+| gpt-6.2-sol | $0.03 | $0.15 | $2 / $10 |
+| gpt-6.3-astra | $0.12 | $0.60 | $8 / $40 |
+
+A token the AI has seen before costs 5% of a new one.
 
 ## On Stellar (testnet)
+
+![Every charge is a transaction anyone can check](docs/art/proof.webp)
 
 | | |
 |---|---|
@@ -98,6 +153,18 @@ As an MCP server, Sip gives agents a tool called `sip_pay_api`. It swaps XLM for
 | The charge for that purchase, in XLM | [`b9b6f588…e9c2b`](https://stellar.expert/explorer/testnet/tx/b9b6f588344fc30ff2f4f372087ec111b4ef7ec53d200d3cd62d70fca74e9c2b) |
 
 The [proof page](https://sipx.pages.dev/proof) checks these in your browser. The contract on testnet is the code in this repo: GitHub builds it from source on every change and compares it. `contract/sip.wasm` and the deployed contract both have the SHA-256 `e98a769109b254e414b709cc6ca02ce94defdc766b8c6f9c748742a7ce23aba7`.
+
+The same transactions on Stellar Expert, with the parts that matter circled:
+
+![One AI answer on Stellar Expert: the key's total, 77 tokens read and 36 written](docs/proof/tx-ai-marked.webp)
+
+![The x402 payment on Stellar Expert: 0.01 USDC from Sip to the API's seller](docs/proof/tx-x402-marked.webp)
+
+![The agent's key paying Sip back in XLM, through the contract](docs/proof/tx-back-marked.webp)
+
+![The Sip contract on Stellar Expert, with the XLM it holds and every charge](docs/proof/contract-marked.webp)
+
+![The Sip proof page with five green checks](docs/proof/proof-page-marked.webp)
 
 ## What is real, and what isn't yet
 
@@ -115,6 +182,13 @@ Not yet:
 - **Sip earns nothing yet.** Prices are what Cloudflare lists, with nothing added.
 - **Screenshots** here are from an earlier version, so some model names are different.
 - **The Windows app** is built and opened by GitHub Actions. Nobody has used it on a real Windows computer yet.
+
+## What's next
+
+1. **Mainnet** with real XLM, after the contract is reviewed.
+2. **More AI providers** beside Cloudflare, so people can pick bigger models.
+3. **Less trust in our count:** ways to check token counts without relying on the Sip server.
+4. **A Mac build** of the desktop app.
 
 ## Built with
 
