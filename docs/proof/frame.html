@@ -1,0 +1,73 @@
+<!doctype html><html><head><meta charset="utf-8">
+<!-- Frames the explorer screenshots for the DoraHacks page. Open with #ai, #x402, #back, #contract or #proof next to their screenshots. -->
+<link href="https://fonts.googleapis.com/css2?family=Funnel+Display:wght@600&family=Geist:wght@500;600&display=block" rel="stylesheet">
+<style>
+body { margin: 0; background: #ff00ff } canvas { display: block }
+</style></head><body><canvas id="c"></canvas><script>
+// One picture: Sip's blue sky, the screenshot on a white card, and rings with labeled lines on what matters.
+const JOBS = {
+  ai: { src: 'ai.png', crop: [20, 140, 1260, 512], title: 'One AI answer, charged on Stellar', marks: [
+    { box: [100, 202, 200, 228], text: 'It went through' },
+    { box: [912, 452, 970, 482], text: 'The key’s total: 0.0004563 XLM' },
+    { box: [990, 452, 1020, 482], text: '77 tokens read' },
+    { box: [1064, 452, 1094, 482], text: '36 tokens written' },
+  ] },
+  x402: { src: 'x402.png', crop: [20, 140, 1260, 476], title: 'An agent paying an API with x402', marks: [
+    { box: [100, 202, 200, 228], text: 'It went through' },
+    { box: [410, 418, 534, 446], text: 'Paid in USDC on Stellar' },
+    { box: [614, 418, 710, 446], text: 'From Sip' },
+    { box: [728, 418, 822, 446], text: 'To the API’s seller' },
+    { box: [836, 418, 896, 446], text: '0.01 USDC (100000 in its 7 decimals)' },
+  ] },
+  back: { src: 'back.png', crop: [20, 140, 1260, 512], title: 'The agent’s key paying Sip back, in XLM', marks: [
+    { box: [405, 452, 916, 482], text: 'Charged by the contract, to this key' },
+    { box: [918, 452, 1006, 482], text: 'The key’s new total: 0.0869996 XLM' },
+    { box: [1014, 452, 1110, 482], text: 'No tokens: it bought from an API' },
+    { box: [86, 480, 200, 506], text: 'This purchase: 0.0843103 XLM' },
+  ] },
+  contract: { src: 'contract.png', crop: [0, 80, 1280, 720], title: 'The Sip contract on Stellar', marks: [
+    { box: [96, 96, 764, 126], text: 'The contract' },
+    { box: [682, 212, 852, 308], text: 'The XLM it holds for everyone' },
+    { box: [100, 552, 372, 580], text: 'Every answer: a total, tokens read, tokens written' },
+  ] },
+  proof: { src: 'proof.png', crop: [0, 0, 1280, 860], title: 'The proof page checks it all in your browser', marks: [] },
+}
+const job = JOBS[location.hash.slice(1)], W = 1600, c = document.getElementById('c'), g = c.getContext('2d')
+const img = new Image(); img.src = job.src
+Promise.all([document.fonts.load('600 40px "Funnel Display"'), document.fonts.load('600 22px Geist'), img.decode()]).then(() => {
+  const [sx, sy, sw, sh] = job.crop, side = job.marks.some(m => m.side !== 'left') ? 420 : 0, left = job.marks.some(m => m.side === 'left') ? 300 : 0
+  const cw = W - 100 - side - left, k = cw / sw, ch = sh * k, cx = 60 + left, cy = 150, H = Math.round(cy + ch + 70)
+  c.width = W; c.height = H
+  // The sky: deep blue at the top, raindrops, and light pixels rising from the bottom.
+  const sky = g.createLinearGradient(0, 0, 0, H); sky.addColorStop(0, '#1569ae'); sky.addColorStop(1, '#2f93e4'); g.fillStyle = sky; g.fillRect(0, 0, W, H)
+  let seed = 11; const rand = () => (seed = seed * 16807 % 2147483647) / 2147483647
+  g.fillStyle = 'rgba(255,255,255,.16)'
+  for (let y = 30; y < H; y += 74) for (let x = (y / 74 % 2) * 37 + 20; x < W; x += 74) { g.beginPath(); g.moveTo(x, y - 9); g.quadraticCurveTo(x + 7, y + 1, x, y + 6); g.quadraticCurveTo(x - 7, y + 1, x, y - 9); g.fill() }
+  const P = 16
+  for (let y = 0; y < H; y += P) for (let x = 0; x < W; x += P) { const t = Math.max(0, (y / H - .45) / .55) ** 2, r = rand(); if (r < t * .55) { g.fillStyle = ['#ffffff', '#dff1fd', '#c4e3fa', '#8cc4f0'][r * 4 / Math.max(t, .01) | 0 % 4] ?? '#dff1fd'; g.globalAlpha = .35 + t * .6; g.fillRect(x, y, P, P) } }
+  g.globalAlpha = 1
+  g.fillStyle = '#fff'; g.font = '600 44px "Funnel Display"'; g.letterSpacing = '-1.4px'; g.fillText(job.title, 60, 92)
+  // The card
+  g.save(); g.shadowColor = 'rgba(4,32,46,.45)'; g.shadowBlur = 50; g.shadowOffsetY = 22; round(cx, cy, cw, ch, 22); g.fillStyle = '#fff'; g.fill(); g.restore()
+  g.save(); round(cx, cy, cw, ch, 22); g.clip(); g.drawImage(img, sx, sy, sw, sh, cx, cy, cw, ch); g.restore()
+  // Rings and labels
+  const rightOnes = job.marks.filter(m => m.side !== 'left'), leftOnes = job.marks.filter(m => m.side === 'left')
+  const place = (list, x) => list.map((m, i) => ({ ...m, ly: cy + 30 + i * Math.min(110, (ch - 40) / Math.max(1, list.length)) + 10, lx: x }))
+  const all = [...place(rightOnes, cx + cw + 44), ...place(leftOnes, 40)]
+  for (const m of all) {
+    const [x0, y0, x1, y1] = m.box, bx = cx + (x0 - sx) * k - 8, by = cy + (y0 - sy) * k - 6, bw = (x1 - x0) * k + 16, bh = (y1 - y0) * k + 12
+    g.font = '600 22px Geist'; g.letterSpacing = '0px'
+    const words = wrap(m.text, m.side === 'left' ? left - 60 : side - 80), lw = Math.max(...words.map(w => g.measureText(w).width)) + 36, lh = 22 + words.length * 28
+    const lx = m.side === 'left' ? m.lx : m.lx, ly = m.ly
+    const from = [lx, ly + lh / 2], above = from[1] < by + bh / 2, to = [bx + bw / 2, above ? by : by + bh]
+    g.strokeStyle = '#fff'; g.lineWidth = 3; g.beginPath(); g.moveTo(...from); g.bezierCurveTo(to[0] + (from[0] - to[0]) * .5, from[1], to[0], from[1] + (to[1] - from[1]) * .4, ...to); g.stroke()
+    g.beginPath(); g.arc(...to, 6, 0, 7); g.fillStyle = '#fff'; g.fill()
+    g.save(); round(bx, by, bw, bh, Math.min(16, bh / 2)); g.fillStyle = 'rgba(255,210,74,.16)'; g.fill(); g.strokeStyle = '#ffd24a'; g.lineWidth = 3.5; g.stroke(); g.restore()
+    g.save(); g.shadowColor = 'rgba(4,32,46,.35)'; g.shadowBlur = 18; g.shadowOffsetY = 8; round(lx, ly, lw, lh, 18); g.fillStyle = '#fff'; g.fill(); g.restore()
+    g.fillStyle = '#04202e'; words.forEach((w, i) => g.fillText(w, lx + 18, ly + 38 + i * 28))
+  }
+  document.title = 'done'
+})
+function round(x, y, w, h, r) { g.beginPath(); g.roundRect(x, y, w, h, r) }
+function wrap(text, most) { const out = []; let line = ''; for (const w of text.split(' ')) { const t = line ? line + ' ' + w : w; if (g.measureText(t).width > most && line) { out.push(line); line = w } else line = t } out.push(line); return out }
+</script></body></html>
